@@ -1,0 +1,6 @@
+{
+  "name": "Soundwave",
+  "description": "A local-first dark minimalist music streaming player with persistent IndexedDB audio storage, playlists, search, metadata editing, and synthetic demo tracks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

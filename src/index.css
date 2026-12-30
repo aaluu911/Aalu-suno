@@ -1,0 +1,203 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #000000;
+  --color-surface: #121212;
+  --color-surface-elevated: #181818;
+  --color-surface-hover: #282828;
+  --color-surface-active: #333333;
+  --color-accent: #1db954;
+  --color-accent-hover: #1ed760;
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #b3b3b3;
+  --color-text-muted: #727272;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    background-color: #000000;
+    color: #ffffff;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+}
+
+/* Subtle dark scrollbars */
+.sw-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.sw-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.sw-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sw-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+.sw-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.28);
+}
+
+.sw-scroll-hidden {
+  scrollbar-width: none;
+}
+
+.sw-scroll-hidden::-webkit-scrollbar {
+  display: none;
+}
+
+/* Smooth range sliders for seek and volume */
+.sw-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  height: 16px;
+}
+
+.sw-slider:focus-visible {
+  outline: 2px solid #1db954;
+  outline-offset: 2px;
+  border-radius: 9999px;
+}
+
+.sw-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+}
+
+.sw-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  margin-top: -4px;
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.sw-slider-group:hover .sw-slider::-webkit-slider-thumb,
+.sw-slider:focus-visible::-webkit-slider-thumb,
+.sw-slider:active::-webkit-slider-thumb {
+  opacity: 1;
+}
+
+.sw-slider:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.sw-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.sw-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: none;
+  border-radius: 9999px;
+  background: #ffffff;
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.sw-slider-group:hover .sw-slider::-moz-range-thumb,
+.sw-slider:focus-visible::-moz-range-thumb {
+  opacity: 1;
+}
+
+/* Equalizer bars animation */
+@keyframes sw-eq-1 {
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes sw-eq-2 {
+  0%, 100% { transform: scaleY(0.85); }
+  50% { transform: scaleY(0.28); }
+}
+
+@keyframes sw-eq-3 {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(0.95); }
+}
+
+.sw-eq-bar-1 {
+  transform-origin: bottom;
+  animation: sw-eq-1 720ms ease-in-out infinite;
+}
+
+.sw-eq-bar-2 {
+  transform-origin: bottom;
+  animation: sw-eq-2 580ms ease-in-out infinite;
+}
+
+.sw-eq-bar-3 {
+  transform-origin: bottom;
+  animation: sw-eq-3 860ms ease-in-out infinite;
+}
+
+/* Subtle marquee for long titles in bottom player */
+@keyframes sw-marquee {
+  0%, 18% { transform: translateX(0%); }
+  82%, 100% { transform: translateX(calc(-100% + 180px)); }
+}
+
+.sw-marquee-active {
+  display: inline-block;
+  white-space: nowrap;
+  animation: sw-marquee 12s linear infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-eq-bar-1,
+  .sw-eq-bar-2,
+  .sw-eq-bar-3,
+  .sw-marquee-active {
+    animation: none;
+  }
+}
+
+.sw-panel-enter {
+  animation: sw-fade-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes sw-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
