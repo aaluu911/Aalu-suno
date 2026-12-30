@@ -1,4 +1,4 @@
-import { Pause, Play, Search as SearchIcon } from 'lucide-react';
+import { Pause, Play, Search as SearchIcon, Upload } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { CoverArt } from '../components/CoverArt';
 import { MediaCard } from '../components/MediaCard';
@@ -13,6 +13,7 @@ interface SearchPageProps {
   onQueryChange: (q: string) => void;
   onNavigate: (route: RouteView) => void;
   onEditTrack: (track: Track) => void;
+  onOpenUploadModal: () => void;
 }
 
 const SEARCH_TABS: Array<{ value: SearchFilter; label: string }> = [
@@ -28,6 +29,7 @@ export function SearchPage({
   onQueryChange,
   onNavigate,
   onEditTrack,
+  onOpenUploadModal,
 }: SearchPageProps) {
   const { tracks, playlists } = useLibrary();
   const { currentTrackId, isPlaying, playTrack, togglePlayPause } = usePlayer();
@@ -127,6 +129,46 @@ export function SearchPage({
     };
   }, [debouncedQuery, playlists, tracks]);
 
+  if (tracks.length === 0 && playlists.length === 0) {
+    return (
+      <div className="px-4 md:px-6 py-20 flex flex-col items-center justify-center text-center max-w-md mx-auto sw-panel-enter">
+        <div
+          className="w-14 h-14 rounded-full flex items-center justify-center mb-4"
+          style={{
+            background: 'var(--sw-accent-soft)',
+            color: 'var(--sw-accent)',
+          }}
+        >
+          <SearchIcon size={24} />
+        </div>
+        <h1
+          className="text-2xl font-bold"
+          style={{ color: 'var(--sw-text)' }}
+        >
+          Nothing to search yet
+        </h1>
+        <p
+          className="text-sm mt-2 leading-relaxed"
+          style={{ color: 'var(--sw-text-secondary)' }}
+        >
+          Upload your own music files first and they will be instantly searchable by title, artist, album, genre, and playlist.
+        </p>
+        <button
+          type="button"
+          onClick={onOpenUploadModal}
+          style={{
+            background: 'var(--sw-accent)',
+            color: 'var(--sw-accent-contrast)',
+          }}
+          className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-bold hover:scale-[1.03] transition-transform cursor-pointer"
+        >
+          <Upload size={16} />
+          <span>Upload Your First Song</span>
+        </button>
+      </div>
+    );
+  }
+
   const hasQuery = debouncedQuery.length > 0;
   const totalResults =
     results.songs.length +
@@ -139,7 +181,12 @@ export function SearchPage({
   if (!hasQuery) {
     return (
       <div className="px-4 md:px-6 pt-3 pb-12 space-y-5 sw-panel-enter">
-        <h1 className="text-2xl font-bold text-white tracking-tight">Browse all</h1>
+        <h1
+          className="text-2xl font-bold tracking-tight"
+          style={{ color: 'var(--sw-text)' }}
+        >
+          Browse genres
+        </h1>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {GENRE_CATEGORIES.map((genre) => {
@@ -153,17 +200,16 @@ export function SearchPage({
                 type="button"
                 onClick={() => onQueryChange(genre.name)}
                 style={{ backgroundColor: genre.color }}
-                className="relative h-32 md:h-40 rounded-lg p-4 text-left overflow-hidden hover:brightness-110 transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="relative h-32 md:h-40 rounded-lg p-4 text-left overflow-hidden hover:brightness-110 transition-all duration-200 cursor-pointer"
               >
                 <span className="text-lg md:text-xl font-bold text-white block">
                   {genre.name}
                 </span>
                 {genreCount > 0 && (
-                  <span className="text-xs text-white/80 mt-1 block tabular-nums">
+                  <span className="text-xs text-white/85 mt-1 block tabular-nums">
                     {genreCount} {genreCount === 1 ? 'song' : 'songs'}
                   </span>
                 )}
-                {/* Subtle tilted vinyl square motif */}
                 <span
                   aria-hidden="true"
                   style={{ backgroundColor: genre.accent }}
@@ -188,11 +234,11 @@ export function SearchPage({
               key={tab.value}
               type="button"
               onClick={() => setActiveTab(tab.value)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                active
-                  ? 'bg-white text-black'
-                  : 'bg-[#232323] text-white hover:bg-[#2f2f2f]'
-              }`}
+              style={{
+                background: active ? 'var(--sw-cta-bg)' : 'var(--sw-surface-subtle)',
+                color: active ? 'var(--sw-cta-text)' : 'var(--sw-text)',
+              }}
+              className="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
             >
               {tab.label}
             </button>
@@ -202,21 +248,39 @@ export function SearchPage({
 
       {totalResults === 0 ? (
         <div className="py-20 text-center space-y-2">
-          <div className="w-12 h-12 rounded-full bg-[#1f1f1f] text-[#727272] flex items-center justify-center mx-auto mb-3">
+          <div
+            className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3"
+            style={{
+              background: 'var(--sw-surface-subtle)',
+              color: 'var(--sw-text-muted)',
+            }}
+          >
             <SearchIcon size={22} />
           </div>
-          <p className="text-lg font-bold text-white">No results found for &ldquo;{query}&rdquo;</p>
-          <p className="text-sm text-[#B3B3B3]">
+          <p
+            className="text-lg font-bold"
+            style={{ color: 'var(--sw-text)' }}
+          >
+            No results found for &ldquo;{query}&rdquo;
+          </p>
+          <p
+            className="text-sm"
+            style={{ color: 'var(--sw-text-secondary)' }}
+          >
             Check spelling or try searching by title, artist, album, genre, or playlist name.
           </p>
         </div>
       ) : (
         <div className="space-y-8">
-          {/* Top result + Songs split on All tab */}
           {activeTab === 'all' && results.songs.length > 0 && topSong && (
             <div className="grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] gap-6 items-start">
               <div className="space-y-3">
-                <h2 className="text-lg font-bold text-white">Top result</h2>
+                <h2
+                  className="text-lg font-bold"
+                  style={{ color: 'var(--sw-text)' }}
+                >
+                  Top result
+                </h2>
                 <div
                   role="button"
                   tabIndex={0}
@@ -239,7 +303,7 @@ export function SearchPage({
                       );
                     }
                   }}
-                  className="group relative p-5 rounded-lg bg-[#181818] hover:bg-[#282828] transition-colors cursor-pointer space-y-4"
+                  className="sw-elevated sw-elevated-hover group relative p-5 rounded-lg transition-colors cursor-pointer space-y-4"
                 >
                   <CoverArt
                     src={topSong.coverArtUrl}
@@ -248,11 +312,17 @@ export function SearchPage({
                     iconSize={32}
                   />
                   <div>
-                    <p className="text-2xl font-bold text-white truncate">
+                    <p
+                      className="text-2xl font-bold truncate"
+                      style={{ color: 'var(--sw-text)' }}
+                    >
                       {topSong.title}
                     </p>
-                    <p className="text-sm text-[#B3B3B3] mt-1">
-                      Song · <span className="text-white">{topSong.artist}</span>
+                    <p
+                      className="text-sm mt-1"
+                      style={{ color: 'var(--sw-text-secondary)' }}
+                    >
+                      Song · <span style={{ color: 'var(--sw-text)' }}>{topSong.artist}</span>
                     </p>
                   </div>
                   <button
@@ -262,7 +332,11 @@ export function SearchPage({
                         ? `Pause ${topSong.title}`
                         : `Play ${topSong.title}`
                     }
-                    className="absolute right-5 bottom-5 w-12 h-12 rounded-full bg-[#1DB954] hover:bg-[#1ed760] text-black flex items-center justify-center shadow-xl opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
+                    style={{
+                      background: 'var(--sw-accent)',
+                      color: 'var(--sw-accent-contrast)',
+                    }}
+                    className="absolute right-5 bottom-5 w-12 h-12 rounded-full flex items-center justify-center shadow-xl opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
                   >
                     {currentTrackId === topSong.id && isPlaying ? (
                       <Pause size={22} fill="currentColor" strokeWidth={0} />
@@ -274,7 +348,12 @@ export function SearchPage({
               </div>
 
               <div className="space-y-3 min-w-0">
-                <h2 className="text-lg font-bold text-white">Songs</h2>
+                <h2
+                  className="text-lg font-bold"
+                  style={{ color: 'var(--sw-text)' }}
+                >
+                  Songs
+                </h2>
                 <TrackList
                   tracks={results.songs.slice(0, 4)}
                   onNavigate={onNavigate}
@@ -286,10 +365,12 @@ export function SearchPage({
             </div>
           )}
 
-          {/* Full Songs tab */}
           {activeTab === 'songs' && (
             <section className="space-y-3">
-              <h2 className="text-lg font-bold text-white">
+              <h2
+                className="text-lg font-bold"
+                style={{ color: 'var(--sw-text)' }}
+              >
                 Songs ({results.songs.length})
               </h2>
               {results.songs.length > 0 ? (
@@ -299,15 +380,24 @@ export function SearchPage({
                   onEditTrack={onEditTrack}
                 />
               ) : (
-                <p className="text-sm text-[#B3B3B3]">No matching songs.</p>
+                <p
+                  className="text-sm"
+                  style={{ color: 'var(--sw-text-secondary)' }}
+                >
+                  No matching songs.
+                </p>
               )}
             </section>
           )}
 
-          {/* Artists */}
           {(activeTab === 'all' || activeTab === 'artists') && results.artists.length > 0 && (
             <section className="space-y-3">
-              <h2 className="text-lg font-bold text-white">Artists</h2>
+              <h2
+                className="text-lg font-bold"
+                style={{ color: 'var(--sw-text)' }}
+              >
+                Artists
+              </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
                 {results.artists.map((artist) => {
                   const active = Boolean(
@@ -335,10 +425,14 @@ export function SearchPage({
             </section>
           )}
 
-          {/* Albums */}
           {(activeTab === 'all' || activeTab === 'albums') && results.albums.length > 0 && (
             <section className="space-y-3">
-              <h2 className="text-lg font-bold text-white">Albums</h2>
+              <h2
+                className="text-lg font-bold"
+                style={{ color: 'var(--sw-text)' }}
+              >
+                Albums
+              </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
                 {results.albums.map((album) => {
                   const active = Boolean(
@@ -363,11 +457,15 @@ export function SearchPage({
             </section>
           )}
 
-          {/* Playlists */}
           {(activeTab === 'all' || activeTab === 'playlists') &&
             results.playlists.length > 0 && (
               <section className="space-y-3">
-                <h2 className="text-lg font-bold text-white">Playlists</h2>
+                <h2
+                  className="text-lg font-bold"
+                  style={{ color: 'var(--sw-text)' }}
+                >
+                  Playlists
+                </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
                   {results.playlists.map((pl) => {
                     const cover =

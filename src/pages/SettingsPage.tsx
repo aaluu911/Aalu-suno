@@ -1,19 +1,28 @@
 import {
+  Activity,
   Download,
   HardDrive,
-  RefreshCw,
+  Palette,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { ThemePreviewCard } from '../components/ThemeSwitcherModal';
 import { useLibrary } from '../context/LibraryContext';
 import { usePlayer } from '../context/PlayerContext';
-import type { LibraryExportData } from '../types/music';
+import { THEME_OPTIONS, useTheme } from '../context/ThemeContext';
+import type { BoomIntensity, LibraryExportData } from '../types/music';
 import {
   buildExportPayload,
   formatBytes,
   triggerJsonDownload,
 } from '../utils/format';
+
+const BOOST_OPTIONS: ReadonlyArray<{ value: BoomIntensity; label: string; hint: string }> = [
+  { value: 'off', label: 'Off', hint: 'Clean ripple visual only' },
+  { value: 'subtle', label: 'Subtle', hint: 'Gentle 90Hz bass punch' },
+  { value: 'heavy', label: 'Heavy', hint: 'Deep lowshelf + sub thump' },
+];
 
 export function SettingsPage() {
   const {
@@ -22,11 +31,18 @@ export function SettingsPage() {
     storageInfo,
     refreshStorageInfo,
     importMetadataJson,
-    restoreDemoLibrary,
     clearAllData,
     showToast,
   } = useLibrary();
-  const { resetPlayer } = usePlayer();
+  const {
+    resetPlayer,
+    beatSyncEnabled,
+    setBeatSyncEnabled,
+    boomIntensity,
+    setBoomIntensity,
+    prefersReducedMotion,
+  } = usePlayer();
+  const { theme, setTheme } = useTheme();
 
   const [confirmClear, setConfirmClear] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -45,7 +61,7 @@ export function SettingsPage() {
   const handleExport = () => {
     const payload = buildExportPayload(tracks, playlists);
     const stamp = new Date().toISOString().slice(0, 10);
-    triggerJsonDownload(`soundwave-playlists-${stamp}.json`, payload);
+    triggerJsonDownload(`aaluusync-playlists-${stamp}.json`, payload);
     showToast('Exported playlist metadata JSON.', 'success');
   };
 
@@ -57,16 +73,7 @@ export function SettingsPage() {
       const parsed = JSON.parse(text) as LibraryExportData;
       await importMetadataJson(parsed);
     } catch {
-      showToast('Invalid JSON file. Please pick a Soundwave export.', 'error');
-    } finally {
-      setBusyAction(null);
-    }
-  };
-
-  const handleRestoreDemo = async () => {
-    setBusyAction('demo');
-    try {
-      await restoreDemoLibrary();
+      showToast('Invalid JSON file. Please pick an aaluusync export.', 'error');
     } finally {
       setBusyAction(null);
     }
@@ -84,42 +91,258 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="px-4 md:px-6 pt-3 pb-14 max-w-3xl space-y-8 sw-panel-enter">
+    <div className="px-4 md:px-6 pt-3 pb-14 max-w-4xl space-y-8 sw-panel-enter">
       <div>
-        <h1 className="text-3xl font-bold text-white tracking-tight">Settings</h1>
-        <p className="text-sm text-[#B3B3B3] mt-1">
-          Manage local browser storage, playlist backups, and keyboard shortcuts.
+        <h1
+          className="text-3xl font-bold tracking-tight"
+          style={{ color: 'var(--sw-text)' }}
+        >
+          Settings
+        </h1>
+        <p
+          className="text-sm mt-1"
+          style={{ color: 'var(--sw-text-secondary)' }}
+        >
+          Customize your visual theme, monitor IndexedDB storage, and manage backups.
         </p>
       </div>
 
-      {/* Storage Usage */}
-      <section className="rounded-xl bg-[#181818] p-6 space-y-5">
+      {/* Theme Switcher Grid */}
+      <section className="sw-elevated rounded-xl p-6 space-y-5">
+        <div className="flex items-center gap-3">
+          <div
+            className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+            style={{
+              background: 'var(--sw-accent-soft)',
+              color: 'var(--sw-accent)',
+            }}
+          >
+            <Palette size={20} />
+          </div>
+          <div>
+            <h2
+              className="text-lg font-bold"
+              style={{ color: 'var(--sw-text)' }}
+            >
+              Appearance & Themes
+            </h2>
+            <p
+              className="text-xs"
+              style={{ color: 'var(--sw-text-secondary)' }}
+            >
+              Choose from 6 palettes. Your preference is saved in localStorage.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {THEME_OPTIONS.map((option) => (
+            <ThemePreviewCard
+              key={option.id}
+              option={option}
+              selected={theme === option.id}
+              onSelect={() => setTheme(option.id)}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* Audio-Reactive Boom Effects */}
+      <section className="sw-elevated rounded-xl p-6 space-y-5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#242424] text-[#1DB954] flex items-center justify-center shrink-0">
-              <HardDrive size={20} />
+            <div
+              className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+              style={{
+                background: 'var(--sw-accent-soft)',
+                color: 'var(--accent-primary)',
+              }}
+            >
+              <Activity size={20} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">Local Storage Usage</h2>
-              <p className="text-xs text-[#B3B3B3]">
-                Audio files and cover artwork stored in IndexedDB on this device
+              <h2
+                className="text-lg font-bold"
+                style={{ color: 'var(--sw-text)' }}
+              >
+                Audio-Reactive Boom Effects
+              </h2>
+              <p
+                className="text-xs"
+                style={{ color: 'var(--sw-text-secondary)' }}
+              >
+                Real-time bass detection, theme-matched visual pulses, and click-to-boom punch.
               </p>
             </div>
           </div>
-          <span className="text-sm font-mono font-semibold text-white tabular-nums shrink-0">
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={beatSyncEnabled}
+            aria-label={`Beat Sync Effects: ${beatSyncEnabled ? 'On' : 'Off'}`}
+            onClick={() => setBeatSyncEnabled(!beatSyncEnabled)}
+            className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer"
+            style={{
+              background: beatSyncEnabled
+                ? 'var(--accent-primary)'
+                : 'var(--sw-track-rail)',
+            }}
+          >
+            <span
+              className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                beatSyncEnabled ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </div>
+
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 pt-4"
+          style={{ borderTop: '1px solid var(--sw-border)' }}
+        >
+          <div>
+            <p className="text-sm font-semibold" style={{ color: 'var(--sw-text)' }}>
+              Beat Sync Effects
+            </p>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--sw-text-secondary)' }}>
+              {beatSyncEnabled ? 'On' : 'Off'} — toggle reactive artwork pulsing, glow rings, and live equalizer bars.
+            </p>
+          </div>
+          <span
+            className="text-xs font-semibold px-2.5 py-1 rounded-full"
+            style={{
+              background: beatSyncEnabled
+                ? 'var(--sw-accent-soft)'
+                : 'var(--sw-surface-subtle)',
+              color: beatSyncEnabled
+                ? 'var(--accent-primary)'
+                : 'var(--sw-text-secondary)',
+            }}
+          >
+            {beatSyncEnabled ? 'On' : 'Off'}
+          </span>
+        </div>
+
+        <div
+          className="space-y-2.5 pt-4"
+          style={{ borderTop: '1px solid var(--sw-border)' }}
+        >
+          <div>
+            <p className="text-sm font-semibold" style={{ color: 'var(--sw-text)' }}>
+              Boom Boost
+            </p>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--sw-text-secondary)' }}>
+              Controls the low-frequency audio punch triggered when you click album artwork or press Boom.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {BOOST_OPTIONS.map((opt) => {
+              const selected = boomIntensity === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setBoomIntensity(opt.value)}
+                  aria-pressed={selected}
+                  className="text-left rounded-lg p-3 transition-colors cursor-pointer"
+                  style={{
+                    background: selected
+                      ? 'var(--sw-accent-soft)'
+                      : 'var(--sw-surface-subtle)',
+                    border: selected
+                      ? '1px solid var(--accent-primary)'
+                      : '1px solid var(--sw-border)',
+                  }}
+                >
+                  <p
+                    className="text-sm font-bold"
+                    style={{
+                      color: selected ? 'var(--accent-primary)' : 'var(--sw-text)',
+                    }}
+                  >
+                    {opt.label}
+                  </p>
+                  <p
+                    className="text-xs mt-0.5"
+                    style={{ color: 'var(--sw-text-secondary)' }}
+                  >
+                    {opt.hint}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {prefersReducedMotion && (
+          <p
+            className="text-xs rounded-lg px-3.5 py-2.5"
+            style={{
+              background: 'var(--sw-surface-subtle)',
+              color: 'var(--sw-text-secondary)',
+              border: '1px solid var(--sw-border)',
+            }}
+          >
+            Reduced motion is enabled in your system preferences, so beat-synced animations are automatically paused for accessibility.
+          </p>
+        )}
+      </section>
+
+      {/* Storage Usage */}
+      <section className="sw-elevated rounded-xl p-6 space-y-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div
+              className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+              style={{
+                background: 'var(--sw-accent-soft)',
+                color: 'var(--sw-accent)',
+              }}
+            >
+              <HardDrive size={20} />
+            </div>
+            <div>
+              <h2
+                className="text-lg font-bold"
+                style={{ color: 'var(--sw-text)' }}
+              >
+                Local Storage Usage
+              </h2>
+              <p
+                className="text-xs"
+                style={{ color: 'var(--sw-text-secondary)' }}
+              >
+                Uploaded audio files and cover artwork stored in IndexedDB on this device
+              </p>
+            </div>
+          </div>
+          <span
+            className="text-sm font-mono font-semibold tabular-nums shrink-0"
+            style={{ color: 'var(--sw-text)' }}
+          >
             {formatBytes(totalLocalStored)}
           </span>
         </div>
 
-        {/* Storage bar */}
         <div className="space-y-2">
-          <div className="h-2 w-full rounded-full bg-[#2a2a2a] overflow-hidden">
+          <div
+            className="h-2 w-full rounded-full overflow-hidden"
+            style={{ background: 'var(--sw-track-rail)' }}
+          >
             <div
-              style={{ width: `${Math.max(storageInfo.audioBytes > 0 ? 2 : 0, usageRatio)}%` }}
-              className="h-full bg-[#1DB954] transition-all duration-300"
+              style={{
+                width: `${Math.max(storageInfo.audioBytes > 0 ? 2 : 0, usageRatio)}%`,
+                background: 'var(--sw-accent)',
+              }}
+              className="h-full transition-all duration-300"
             />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#B3B3B3] tabular-nums">
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums"
+            style={{ color: 'var(--sw-text-secondary)' }}
+          >
             <span>
               Browser usage: {formatBytes(storageInfo.usageBytes)}
               {storageInfo.quotaBytes > 0
@@ -134,33 +357,60 @@ export function SettingsPage() {
           </div>
         </div>
 
-        {/* Breakdown grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-3 border-t border-white/[0.08]">
+        <div
+          className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-3"
+          style={{ borderTop: '1px solid var(--sw-border)' }}
+        >
           <div>
-            <p className="text-xs text-[#B3B3B3]">Audio Blobs</p>
-            <p className="text-base font-bold font-mono text-white mt-0.5 tabular-nums">
+            <p className="text-xs" style={{ color: 'var(--sw-text-secondary)' }}>
+              Audio Blobs
+            </p>
+            <p
+              className="text-base font-bold font-mono mt-0.5 tabular-nums"
+              style={{ color: 'var(--sw-text)' }}
+            >
               {formatBytes(storageInfo.audioBytes)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-[#B3B3B3]">Cover Images</p>
-            <p className="text-base font-bold font-mono text-white mt-0.5 tabular-nums">
+            <p className="text-xs" style={{ color: 'var(--sw-text-secondary)' }}>
+              Cover Images
+            </p>
+            <p
+              className="text-base font-bold font-mono mt-0.5 tabular-nums"
+              style={{ color: 'var(--sw-text)' }}
+            >
               {formatBytes(storageInfo.coverBytes)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-[#B3B3B3]">Storage Engine</p>
-            <p className="text-base font-bold text-white mt-0.5">IndexedDB</p>
+            <p className="text-xs" style={{ color: 'var(--sw-text-secondary)' }}>
+              Storage Engine
+            </p>
+            <p
+              className="text-base font-bold mt-0.5"
+              style={{ color: 'var(--sw-text)' }}
+            >
+              IndexedDB
+            </p>
           </div>
         </div>
       </section>
 
       {/* Export / Import JSON */}
-      <section className="rounded-xl bg-[#181818] p-6 space-y-4">
+      <section className="sw-elevated rounded-xl p-6 space-y-4">
         <div>
-          <h2 className="text-lg font-bold text-white">Playlist Backup & Restore</h2>
-          <p className="text-xs text-[#B3B3B3] mt-1">
-            Export your playlists and track metadata as JSON, or import a previous backup. (Audio binary files stay in this browser.)
+          <h2
+            className="text-lg font-bold"
+            style={{ color: 'var(--sw-text)' }}
+          >
+            Playlist Backup & Restore
+          </h2>
+          <p
+            className="text-xs mt-1"
+            style={{ color: 'var(--sw-text-secondary)' }}
+          >
+            Export your playlists and track metadata as JSON, or import a previous backup. To back up actual audio files, use the Download button on each song or playlist.
           </p>
         </div>
 
@@ -168,7 +418,11 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-black text-xs font-bold hover:scale-[1.02] transition-transform cursor-pointer"
+            style={{
+              background: 'var(--sw-cta-bg)',
+              color: 'var(--sw-cta-text)',
+            }}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold hover:scale-[1.02] transition-transform cursor-pointer"
           >
             <Download size={15} />
             <span>Export JSON</span>
@@ -178,7 +432,11 @@ export function SettingsPage() {
             type="button"
             disabled={busyAction === 'import'}
             onClick={() => importInputRef.current?.click()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/25 hover:border-white text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            style={{
+              border: '1px solid var(--sw-border-strong)',
+              color: 'var(--sw-text)',
+            }}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold hover:bg-[var(--sw-surface-subtle)] transition-colors cursor-pointer disabled:opacity-50"
           >
             <Upload size={15} />
             <span>{busyAction === 'import' ? 'Importing...' : 'Import JSON'}</span>
@@ -193,22 +451,17 @@ export function SettingsPage() {
               e.target.value = '';
             }}
           />
-
-          <button
-            type="button"
-            disabled={busyAction === 'demo'}
-            onClick={() => void handleRestoreDemo()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/25 hover:border-white text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw size={14} />
-            <span>{busyAction === 'demo' ? 'Restoring...' : 'Restore Demo Tracks'}</span>
-          </button>
         </div>
       </section>
 
       {/* Keyboard shortcuts reference */}
-      <section className="rounded-xl bg-[#181818] p-6 space-y-4">
-        <h2 className="text-lg font-bold text-white">Keyboard Shortcuts</h2>
+      <section className="sw-elevated rounded-xl p-6 space-y-4">
+        <h2
+          className="text-lg font-bold"
+          style={{ color: 'var(--sw-text)' }}
+        >
+          Keyboard Shortcuts
+        </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2.5 text-sm">
           {[
             ['Space', 'Play / Pause'],
@@ -219,10 +472,18 @@ export function SettingsPage() {
           ].map(([key, action]) => (
             <div
               key={key}
-              className="flex items-center justify-between py-1.5 border-b border-white/[0.06]"
+              className="flex items-center justify-between py-1.5"
+              style={{ borderBottom: '1px solid var(--sw-border)' }}
             >
-              <span className="text-[#B3B3B3]">{action}</span>
-              <kbd className="px-2 py-0.5 rounded bg-[#282828] text-xs font-mono text-white">
+              <span style={{ color: 'var(--sw-text-secondary)' }}>{action}</span>
+              <kbd
+                className="px-2 py-0.5 rounded text-xs font-mono"
+                style={{
+                  background: 'var(--sw-surface-subtle)',
+                  color: 'var(--sw-text)',
+                  border: '1px solid var(--sw-border)',
+                }}
+              >
                 {key}
               </kbd>
             </div>
@@ -231,10 +492,18 @@ export function SettingsPage() {
       </section>
 
       {/* Clear data */}
-      <section className="rounded-xl bg-[#181818] border border-red-500/20 p-6 space-y-4">
+      <section className="sw-elevated rounded-xl border-red-500/25 p-6 space-y-4">
         <div>
-          <h2 className="text-lg font-bold text-white">Clear Cached Library Data</h2>
-          <p className="text-xs text-[#B3B3B3] mt-1">
+          <h2
+            className="text-lg font-bold"
+            style={{ color: 'var(--sw-text)' }}
+          >
+            Clear Cached Library Data
+          </h2>
+          <p
+            className="text-xs mt-1"
+            style={{ color: 'var(--sw-text-secondary)' }}
+          >
             Permanently deletes all uploaded songs, cover art, playlists, and listening history stored in this browser.
           </p>
         </div>
@@ -253,7 +522,8 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => setConfirmClear(false)}
-              className="px-4 py-2 text-xs text-[#B3B3B3] hover:text-white cursor-pointer"
+              style={{ color: 'var(--sw-text-secondary)' }}
+              className="px-4 py-2 text-xs cursor-pointer"
             >
               Cancel
             </button>
@@ -262,7 +532,7 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={() => setConfirmClear(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-red-500/40 text-red-300 hover:bg-red-500/15 text-xs font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-red-500/40 text-red-400 hover:bg-red-500/15 text-xs font-semibold transition-colors cursor-pointer"
           >
             <Trash2 size={14} />
             <span>Clear All Local Data</span>

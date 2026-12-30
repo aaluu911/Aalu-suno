@@ -1,6 +1,5 @@
 import {
   Clock,
-  Disc3,
   Heart,
   Home,
   Library,
@@ -15,6 +14,7 @@ import { useMemo, useState } from 'react';
 import { useLibrary } from '../context/LibraryContext';
 import { usePlayer } from '../context/PlayerContext';
 import type { LibraryFilter, RouteView } from '../types/music';
+import { CircularBrandLogo } from './CircularBrandLogo';
 import { CoverArt } from './CoverArt';
 import { EqualizerBars } from './EqualizerBars';
 
@@ -95,7 +95,7 @@ export function Sidebar({
       {/* Top navigation card */}
       <nav
         aria-label="Primary navigation"
-        className="bg-[#121212] rounded-lg px-3 py-3 flex flex-col gap-1"
+        className="sw-surface rounded-lg px-3 py-3 flex flex-col gap-1"
       >
         <div
           className={`flex items-center ${
@@ -105,14 +105,13 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => onNavigate({ page: 'home' })}
-            className="flex items-center gap-2.5 text-white hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1DB954] rounded"
+            className="flex items-center gap-2.5 hover:opacity-90 transition-opacity cursor-pointer rounded"
+            style={{ color: 'var(--sw-text)' }}
           >
-            <span className="w-7 h-7 rounded-full bg-[#1DB954] text-black flex items-center justify-center shrink-0">
-              <Disc3 size={17} strokeWidth={2.4} />
-            </span>
+            <CircularBrandLogo size={32} accentRing />
             {!sidebarCollapsed && (
               <span className="text-[17px] font-bold tracking-tight whitespace-nowrap">
-                Soundwave
+                aaluusync
               </span>
             )}
           </button>
@@ -121,9 +120,13 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => onNavigate({ page: 'home' })}
-          className={`flex items-center gap-4 px-3 py-2.5 rounded-md text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-            isHome ? 'text-white' : 'text-[#B3B3B3] hover:text-white'
-          } ${sidebarCollapsed ? 'justify-center px-0' : ''}`}
+          style={{
+            color: isHome ? 'var(--sw-text)' : 'var(--sw-text-secondary)',
+            background: isHome ? 'var(--sw-surface-subtle)' : 'transparent',
+          }}
+          className={`flex items-center gap-4 px-3 py-2.5 rounded-md text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap hover:opacity-95 ${
+            sidebarCollapsed ? 'justify-center px-0' : ''
+          }`}
           title="Home"
         >
           <Home size={22} strokeWidth={isHome ? 2.4 : 1.9} className="shrink-0" />
@@ -133,9 +136,13 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => onNavigate({ page: 'search' })}
-          className={`flex items-center gap-4 px-3 py-2.5 rounded-md text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-            isSearch ? 'text-white' : 'text-[#B3B3B3] hover:text-white'
-          } ${sidebarCollapsed ? 'justify-center px-0' : ''}`}
+          style={{
+            color: isSearch ? 'var(--sw-text)' : 'var(--sw-text-secondary)',
+            background: isSearch ? 'var(--sw-surface-subtle)' : 'transparent',
+          }}
+          className={`flex items-center gap-4 px-3 py-2.5 rounded-md text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap hover:opacity-95 ${
+            sidebarCollapsed ? 'justify-center px-0' : ''
+          }`}
           title="Search"
         >
           <Search size={22} strokeWidth={isSearch ? 2.4 : 1.9} className="shrink-0" />
@@ -144,7 +151,7 @@ export function Sidebar({
       </nav>
 
       {/* Library card */}
-      <div className="bg-[#121212] rounded-lg flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div className="sw-surface rounded-lg flex-1 min-h-0 flex flex-col overflow-hidden">
         {/* Library header */}
         <div
           className={`flex items-center pt-3 pb-2 ${
@@ -155,7 +162,8 @@ export function Sidebar({
             type="button"
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
             title={sidebarCollapsed ? 'Expand Your Library' : 'Collapse Your Library'}
-            className="flex items-center gap-3 text-[#B3B3B3] hover:text-white transition-colors cursor-pointer py-1 rounded"
+            style={{ color: 'var(--sw-text-secondary)' }}
+            className="flex items-center gap-3 hover:opacity-100 transition-colors cursor-pointer py-1 rounded"
           >
             {sidebarCollapsed ? (
               <PanelLeftOpen size={22} strokeWidth={1.9} />
@@ -173,7 +181,8 @@ export function Sidebar({
               onClick={onOpenUploadModal}
               title="Upload music"
               aria-label="Upload music"
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[#B3B3B3] hover:text-white hover:bg-[#1f1f1f] transition-colors cursor-pointer"
+              style={{ color: 'var(--sw-text-secondary)' }}
+              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[var(--sw-surface-subtle)] transition-colors cursor-pointer"
             >
               <Upload size={17} />
             </button>
@@ -182,7 +191,8 @@ export function Sidebar({
               onClick={onCreatePlaylist}
               title="Create playlist"
               aria-label="Create playlist"
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[#B3B3B3] hover:text-white hover:bg-[#1f1f1f] transition-colors cursor-pointer"
+              style={{ color: 'var(--sw-text-secondary)' }}
+              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[var(--sw-surface-subtle)] transition-colors cursor-pointer"
             >
               <Plus size={19} />
             </button>
@@ -192,7 +202,8 @@ export function Sidebar({
                 onClick={() => setSidebarCollapsed(true)}
                 title="Collapse sidebar"
                 aria-label="Collapse sidebar"
-                className="w-8 h-8 rounded-full flex items-center justify-center text-[#B3B3B3] hover:text-white hover:bg-[#1f1f1f] transition-colors cursor-pointer"
+                style={{ color: 'var(--sw-text-secondary)' }}
+                className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[var(--sw-surface-subtle)] transition-colors cursor-pointer"
               >
                 <PanelLeftClose size={17} />
               </button>
@@ -200,7 +211,7 @@ export function Sidebar({
           </div>
         </div>
 
-        {/* Interactive filter controls */}
+        {/* Interactive filter buttons */}
         {!sidebarCollapsed && (
           <div className="px-3 pb-2 flex items-center gap-1.5 overflow-x-auto sw-scroll-hidden">
             {FILTER_OPTIONS.map((opt) => {
@@ -210,11 +221,11 @@ export function Sidebar({
                   key={opt.value}
                   type="button"
                   onClick={() => setFilter(opt.value)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-white text-black'
-                      : 'bg-[#232323] text-white hover:bg-[#2e2e2e]'
-                  }`}
+                  style={{
+                    background: active ? 'var(--sw-cta-bg)' : 'var(--sw-surface-subtle)',
+                    color: active ? 'var(--sw-cta-text)' : 'var(--sw-text)',
+                  }}
+                  className="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                 >
                   {opt.label}
                 </button>
@@ -230,29 +241,86 @@ export function Sidebar({
             <button
               type="button"
               onClick={() => onNavigate({ page: 'upload' })}
-              className={`w-full flex items-center gap-3 p-2 rounded-md text-left transition-colors cursor-pointer ${
-                route.page === 'upload' ? 'bg-[#282828]' : 'hover:bg-[#1f1f1f]'
-              }`}
+              style={{
+                background:
+                  route.page === 'upload' ? 'var(--sw-hover)' : 'transparent',
+              }}
+              className="w-full flex items-center gap-3 p-2 rounded-md text-left transition-colors cursor-pointer hover:bg-[var(--sw-surface-subtle)]"
             >
-              <div className="w-12 h-12 rounded-md bg-[#1f2923] flex items-center justify-center text-[#1DB954] shrink-0">
+              <div
+                className="w-12 h-12 rounded-md flex items-center justify-center shrink-0"
+                style={{
+                  background: 'var(--sw-accent-soft)',
+                  color: 'var(--sw-accent)',
+                }}
+              >
                 <Upload size={20} />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-medium text-white truncate">Upload Music</p>
-                <p className="text-xs text-[#B3B3B3] truncate">Add local audio files</p>
+                <p
+                  className="text-sm font-medium truncate"
+                  style={{ color: 'var(--sw-text)' }}
+                >
+                  Upload Music
+                </p>
+                <p
+                  className="text-xs truncate"
+                  style={{ color: 'var(--sw-text-secondary)' }}
+                >
+                  Add your own audio files
+                </p>
               </div>
             </button>
           )}
 
-          {/* Liked Songs */}
-          {(filter === 'all' || filter === 'playlists') && (
+          {/* Clean empty library onboarding */}
+          {tracks.length === 0 && playlists.length === 0 && !sidebarCollapsed && (
+            <div
+              className="mt-3 mx-1 p-4 rounded-lg space-y-2.5"
+              style={{
+                background: 'var(--sw-elevated)',
+                border: '1px solid var(--sw-border)',
+              }}
+            >
+              <p
+                className="text-sm font-bold"
+                style={{ color: 'var(--sw-text)' }}
+              >
+                Your library is empty
+              </p>
+              <p
+                className="text-xs leading-relaxed"
+                style={{ color: 'var(--sw-text-secondary)' }}
+              >
+                Upload MP3, WAV, OGG, M4A, or FLAC files to start building playlists.
+              </p>
+              <button
+                type="button"
+                onClick={onOpenUploadModal}
+                style={{
+                  background: 'var(--sw-cta-bg)',
+                  color: 'var(--sw-cta-text)',
+                }}
+                className="px-4 py-1.5 rounded-full text-xs font-bold hover:scale-[1.02] transition-transform cursor-pointer"
+              >
+                Upload song
+              </button>
+            </div>
+          )}
+
+          {/* Liked Songs (shown when user has tracks) */}
+          {tracks.length > 0 && (filter === 'all' || filter === 'playlists') && (
             <button
               type="button"
               onClick={() => onNavigate({ page: 'liked' })}
               title="Liked Songs"
-              className={`w-full flex items-center gap-3 p-2 rounded-md text-left transition-colors cursor-pointer ${
-                route.page === 'liked' ? 'bg-[#282828]' : 'hover:bg-[#1f1f1f]'
-              } ${sidebarCollapsed ? 'justify-center' : ''}`}
+              style={{
+                background:
+                  route.page === 'liked' ? 'var(--sw-hover)' : 'transparent',
+              }}
+              className={`w-full flex items-center gap-3 p-2 rounded-md text-left transition-colors cursor-pointer hover:bg-[var(--sw-surface-subtle)] ${
+                sidebarCollapsed ? 'justify-center' : ''
+              }`}
             >
               <div className="w-12 h-12 rounded-md bg-gradient-to-br from-[#450af5] to-[#c4efd9] flex items-center justify-center text-white shrink-0">
                 <Heart size={20} fill="currentColor" strokeWidth={0} />
@@ -260,13 +328,17 @@ export function Sidebar({
               {!sidebarCollapsed && (
                 <div className="min-w-0 flex-1">
                   <p
-                    className={`text-sm font-medium truncate ${
-                      route.page === 'liked' ? 'text-[#1DB954]' : 'text-white'
-                    }`}
+                    className="text-sm font-medium truncate"
+                    style={{
+                      color: route.page === 'liked' ? 'var(--sw-accent)' : 'var(--sw-text)',
+                    }}
                   >
                     Liked Songs
                   </p>
-                  <p className="text-xs text-[#B3B3B3] truncate tabular-nums">
+                  <p
+                    className="text-xs truncate tabular-nums"
+                    style={{ color: 'var(--sw-text-secondary)' }}
+                  >
                     Playlist · {likedCount} {likedCount === 1 ? 'song' : 'songs'}
                   </p>
                 </div>
@@ -274,29 +346,43 @@ export function Sidebar({
             </button>
           )}
 
-          {/* Recently Added */}
-          {(filter === 'all' || filter === 'playlists') && (
+          {/* Recently Added (shown when user has tracks) */}
+          {tracks.length > 0 && (filter === 'all' || filter === 'playlists') && (
             <button
               type="button"
               onClick={() => onNavigate({ page: 'recent' })}
               title="Recently Added"
-              className={`w-full flex items-center gap-3 p-2 rounded-md text-left transition-colors cursor-pointer ${
-                route.page === 'recent' ? 'bg-[#282828]' : 'hover:bg-[#1f1f1f]'
-              } ${sidebarCollapsed ? 'justify-center' : ''}`}
+              style={{
+                background:
+                  route.page === 'recent' ? 'var(--sw-hover)' : 'transparent',
+              }}
+              className={`w-full flex items-center gap-3 p-2 rounded-md text-left transition-colors cursor-pointer hover:bg-[var(--sw-surface-subtle)] ${
+                sidebarCollapsed ? 'justify-center' : ''
+              }`}
             >
-              <div className="w-12 h-12 rounded-md bg-gradient-to-br from-[#0d6f49] to-[#1a332a] flex items-center justify-center text-[#1DB954] shrink-0">
+              <div
+                className="w-12 h-12 rounded-md flex items-center justify-center shrink-0"
+                style={{
+                  background: 'var(--sw-accent-soft)',
+                  color: 'var(--sw-accent)',
+                }}
+              >
                 <Clock size={20} />
               </div>
               {!sidebarCollapsed && (
                 <div className="min-w-0 flex-1">
                   <p
-                    className={`text-sm font-medium truncate ${
-                      route.page === 'recent' ? 'text-[#1DB954]' : 'text-white'
-                    }`}
+                    className="text-sm font-medium truncate"
+                    style={{
+                      color: route.page === 'recent' ? 'var(--sw-accent)' : 'var(--sw-text)',
+                    }}
                   >
                     Recently Added
                   </p>
-                  <p className="text-xs text-[#B3B3B3] truncate tabular-nums">
+                  <p
+                    className="text-xs truncate tabular-nums"
+                    style={{ color: 'var(--sw-text-secondary)' }}
+                  >
                     Smart list · {tracks.length} {tracks.length === 1 ? 'song' : 'songs'}
                   </p>
                 </div>
@@ -319,22 +405,32 @@ export function Sidebar({
                   type="button"
                   onClick={() => onNavigate({ page: 'playlist', id: pl.id })}
                   title={pl.name}
-                  className={`w-full flex items-center gap-3 p-2 rounded-md text-left transition-colors cursor-pointer ${
-                    isSelected ? 'bg-[#282828]' : 'hover:bg-[#1f1f1f]'
-                  } ${sidebarCollapsed ? 'justify-center' : ''}`}
+                  style={{
+                    background: isSelected ? 'var(--sw-hover)' : 'transparent',
+                  }}
+                  className={`w-full flex items-center gap-3 p-2 rounded-md text-left transition-colors cursor-pointer hover:bg-[var(--sw-surface-subtle)] ${
+                    sidebarCollapsed ? 'justify-center' : ''
+                  }`}
                 >
                   <CoverArt src={cover} alt={pl.name} className="w-12 h-12" iconSize={18} />
                   {!sidebarCollapsed && (
                     <>
                       <div className="min-w-0 flex-1">
                         <p
-                          className={`text-sm font-medium truncate ${
-                            isPlayingHere || isSelected ? 'text-[#1DB954]' : 'text-white'
-                          }`}
+                          className="text-sm font-medium truncate"
+                          style={{
+                            color:
+                              isPlayingHere || isSelected
+                                ? 'var(--sw-accent)'
+                                : 'var(--sw-text)',
+                          }}
                         >
                           {pl.name}
                         </p>
-                        <p className="text-xs text-[#B3B3B3] truncate tabular-nums">
+                        <p
+                          className="text-xs truncate tabular-nums"
+                          style={{ color: 'var(--sw-text-secondary)' }}
+                        >
                           Playlist · {pl.trackIds.length}{' '}
                           {pl.trackIds.length === 1 ? 'song' : 'songs'}
                         </p>
@@ -356,9 +452,12 @@ export function Sidebar({
                   type="button"
                   onClick={() => onNavigate({ page: 'artist', name: artist.name })}
                   title={artist.name}
-                  className={`w-full flex items-center gap-3 p-2 rounded-md text-left transition-colors cursor-pointer ${
-                    isSelected ? 'bg-[#282828]' : 'hover:bg-[#1f1f1f]'
-                  } ${sidebarCollapsed ? 'justify-center' : ''}`}
+                  style={{
+                    background: isSelected ? 'var(--sw-hover)' : 'transparent',
+                  }}
+                  className={`w-full flex items-center gap-3 p-2 rounded-md text-left transition-colors cursor-pointer hover:bg-[var(--sw-surface-subtle)] ${
+                    sidebarCollapsed ? 'justify-center' : ''
+                  }`}
                 >
                   <CoverArt
                     src={artist.cover}
@@ -369,10 +468,16 @@ export function Sidebar({
                   />
                   {!sidebarCollapsed && (
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-white truncate">
+                      <p
+                        className="text-sm font-medium truncate"
+                        style={{ color: 'var(--sw-text)' }}
+                      >
                         {artist.name}
                       </p>
-                      <p className="text-xs text-[#B3B3B3] truncate tabular-nums">
+                      <p
+                        className="text-xs truncate tabular-nums"
+                        style={{ color: 'var(--sw-text-secondary)' }}
+                      >
                         Artist · {artist.count} {artist.count === 1 ? 'song' : 'songs'}
                       </p>
                     </div>
@@ -391,9 +496,12 @@ export function Sidebar({
                   type="button"
                   onClick={() => onNavigate({ page: 'album', name: album.name })}
                   title={album.name}
-                  className={`w-full flex items-center gap-3 p-2 rounded-md text-left transition-colors cursor-pointer ${
-                    isSelected ? 'bg-[#282828]' : 'hover:bg-[#1f1f1f]'
-                  } ${sidebarCollapsed ? 'justify-center' : ''}`}
+                  style={{
+                    background: isSelected ? 'var(--sw-hover)' : 'transparent',
+                  }}
+                  className={`w-full flex items-center gap-3 p-2 rounded-md text-left transition-colors cursor-pointer hover:bg-[var(--sw-surface-subtle)] ${
+                    sidebarCollapsed ? 'justify-center' : ''
+                  }`}
                 >
                   <CoverArt
                     src={album.cover}
@@ -403,10 +511,16 @@ export function Sidebar({
                   />
                   {!sidebarCollapsed && (
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-white truncate">
+                      <p
+                        className="text-sm font-medium truncate"
+                        style={{ color: 'var(--sw-text)' }}
+                      >
                         {album.name}
                       </p>
-                      <p className="text-xs text-[#B3B3B3] truncate">
+                      <p
+                        className="text-xs truncate"
+                        style={{ color: 'var(--sw-text-secondary)' }}
+                      >
                         Album · {album.artist}
                       </p>
                     </div>
@@ -437,7 +551,7 @@ export function MobileBottomNav({ route, onNavigate }: MobileNavProps) {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="md:hidden flex items-center justify-around bg-[#0b0b0b] border-t border-white/10 h-14 px-2 shrink-0"
+      className="sw-player-surface md:hidden flex items-center justify-around h-14 px-2 shrink-0"
     >
       {items.map((item) => {
         const Icon = item.icon;
@@ -446,9 +560,10 @@ export function MobileBottomNav({ route, onNavigate }: MobileNavProps) {
             key={item.label}
             type="button"
             onClick={() => onNavigate(item.target)}
-            className={`flex flex-col items-center justify-center gap-0.5 min-w-[52px] h-11 text-[11px] font-medium transition-colors cursor-pointer ${
-              item.active ? 'text-[#1DB954]' : 'text-[#B3B3B3]'
-            }`}
+            style={{
+              color: item.active ? 'var(--sw-accent)' : 'var(--sw-text-secondary)',
+            }}
+            className="flex flex-col items-center justify-center gap-0.5 min-w-[52px] h-11 text-[11px] font-medium transition-colors cursor-pointer"
           >
             <Icon size={19} strokeWidth={item.active ? 2.3 : 1.8} />
             <span>{item.label}</span>

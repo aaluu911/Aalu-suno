@@ -18,12 +18,10 @@ import {
   getAllPlaylists,
   getAllTracks,
   getCoverBlob,
-  getMetaValue,
   getRecentHistory,
   saveCoverBlob,
   savePlaylist,
   saveTrackWithAudio,
-  setMetaValue,
   updateTrack,
 } from '../db/database';
 import type {
@@ -34,7 +32,7 @@ import type {
   ToastMessage,
   Track,
 } from '../types/music';
-import { buildDemoLibraryObjects } from '../utils/demoAudio';
+import { downloadMultipleTracks, downloadTrackFromIndexedDB } from '../utils/download';
 import { createId, extractDominantColor } from '../utils/format';
 
 export interface NewTrackInput {
@@ -75,6 +73,8 @@ interface LibraryContextValue {
   addUploadedTrack: (input: NewTrackInput) => Promise<Track>;
   updateTrackDetails: (id: string, updates: UpdateTrackInput) => Promise<Track | null>;
   deleteTrack: (id: string) => Promise<void>;
+  downloadTrack: (track: Track) => Promise<void>;
+  downloadTracks: (trackList: Track[], label?: string) => Promise<void>;
   toggleLike: (id: string) => Promise<void>;
   recordTrackPlay: (id: string) => Promise<void>;
   createPlaylist: (data: {
@@ -96,14 +96,13 @@ interface LibraryContextValue {
   removeTrackFromPlaylist: (playlistId: string, trackId: string) => Promise<void>;
   reorderPlaylistTracks: (playlistId: string, trackIds: string[]) => Promise<void>;
   importMetadataJson: (data: LibraryExportData) => Promise<void>;
-  restoreDemoLibrary: () => Promise<void>;
   clearAllData: () => Promise<void>;
   refreshStorageInfo: () => Promise<void>;
 }
 
 const LibraryContext = createContext<LibraryContextValue | null>(null);
 
-const DEMO_SEEDED_KEY = 'demo_library_seeded_v1';
+const LEGACY_DEMO_PLAYLIST_IDS = new Set(['pl_late_night_focus', 'pl_analog_sessions']);
 
 export function LibraryProvider({ children }: { children: ReactNode }) {
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -120,7 +119,6 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     playlistCount: 0,
   });
 
-  // Track generated object URLs for cover blobs so we can revoke on unmount
   const coverObjectUrlsRef = useRef<Map<string, string>>(new Map());
 
   const dismissToast = useCallback((id: string) => {
@@ -158,54 +156,64 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const refreshStorageInfo = useCallback(async (nextTracks?: Track[], nextPlaylists?: Playlist[]) => {
-    try {
-      const [{ audioBytes, coverBytes }, estimate] = await Promise.all([
-        calculateStoredBlobBytes(),
-        typeof navigator !== 'undefined' && navigator.storage && navigator.storage.estimate
-          ? navigator.storage.estimate()
-          : Promise.resolve({ usage: 0, quota: 0 }),
-      ]);
+  const refreshStorageInfo = useCallback(
+    async (nextTracks?: Track[], nextPlaylists?: Playlist[]) => {
+      try {
+        const [{ audioBytes, coverBytes }, estimate] = await Promise.all([
+          calculateStoredBlobBytes(),
+          typeof navigator !== 'undefined' && navigator.storage && navigator.storage.estimate
+            ? navigator.storage.estimate()
+            : Promise.resolve({ usage: 0, quota: 0 }),
+        ]);
 
-      setStorageInfo({
-        usageBytes: estimate.usage ?? audioBytes + coverBytes,
-        quotaBytes: estimate.quota ?? 0,
-        audioBytes,
-        coverBytes,
-        trackCount: nextTracks ? nextTracks.length : tracks.length,
-        playlistCount: nextPlaylists ? nextPlaylists.length : playlists.length,
-      });
-    } catch {
-      // Ignore storage estimate failure
-    }
-  }, [playlists.length, tracks.length]);
-
-  const seedDemoData = useCallback(async () => {
-    const { tracksWithBlobs, playlists: demoPlaylists } = buildDemoLibraryObjects();
-    for (const item of tracksWithBlobs) {
-      await saveTrackWithAudio(item.track, item.blob);
-    }
-    for (const pl of demoPlaylists) {
-      await savePlaylist(pl);
-    }
-    await setMetaValue(DEMO_SEEDED_KEY, true);
-  }, []);
+        setStorageInfo({
+          usageBytes: estimate.usage ?? audioBytes + coverBytes,
+          quotaBytes: estimate.quota ?? 0,
+          audioBytes,
+          coverBytes,
+          trackCount: nextTracks ? nextTracks.length : tracks.length,
+          playlistCount: nextPlaylists ? nextPlaylists.length : playlists.length,
+        });
+      } catch {
+        // Ignore storage estimate failure
+      }
+    },
+    [playlists.length, tracks.length]
+  );
 
   const loadLibrary = useCallback(async () => {
     setIsLoading(true);
     try {
-      const seeded = await getMetaValue<boolean>(DEMO_SEEDED_KEY);
-      let loadedTracks = await getAllTracks();
-      let loadedPlaylists = await getAllPlaylists();
+      const rawTracks = await getAllTracks();
+      const rawPlaylists = await getAllPlaylists();
 
-      if (!seeded && loadedTracks.length === 0) {
-        await seedDemoData();
-        loadedTracks = await getAllTracks();
-        loadedPlaylists = await getAllPlaylists();
+      // Purge any legacy demo tracks or seeded mock playlists from earlier sessions
+      const demoTracks = rawTracks.filter((t) => t.isDemo || t.id.startsWith('demo_'));
+      for (const dt of demoTracks) {
+        await deleteTrackById(dt.id, dt.coverArtBlobId);
+      }
+
+      const demoIds = new Set(demoTracks.map((t) => t.id));
+      const userTracks = rawTracks.filter((t) => !demoIds.has(t.id));
+
+      const userPlaylists: Playlist[] = [];
+      for (const pl of rawPlaylists) {
+        if (LEGACY_DEMO_PLAYLIST_IDS.has(pl.id)) {
+          await deletePlaylistById(pl.id, pl.coverArtBlobId);
+          continue;
+        }
+        const cleanedTrackIds = pl.trackIds.filter((tid) => !demoIds.has(tid));
+        if (cleanedTrackIds.length !== pl.trackIds.length) {
+          const updatedPl: Playlist = { ...pl, trackIds: cleanedTrackIds, updatedAt: Date.now() };
+          await savePlaylist(updatedPl);
+          userPlaylists.push(updatedPl);
+        } else {
+          userPlaylists.push(pl);
+        }
       }
 
       const hydratedTracks = await Promise.all(
-        loadedTracks.map(async (track) => {
+        userTracks.map(async (track) => {
           if (track.coverArtBlobId) {
             const url = await hydrateCoverUrl(track.coverArtBlobId);
             return { ...track, coverArtUrl: url };
@@ -215,7 +223,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       );
 
       const hydratedPlaylists = await Promise.all(
-        loadedPlaylists.map(async (playlist) => {
+        userPlaylists.map(async (playlist) => {
           if (playlist.coverArtBlobId) {
             const url = await hydrateCoverUrl(playlist.coverArtBlobId);
             return { ...playlist, coverArtUrl: url };
@@ -224,7 +232,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         })
       );
 
-      const loadedHistory = await getRecentHistory(60);
+      const validTrackIds = new Set(hydratedTracks.map((t) => t.id));
+      const loadedHistory = (await getRecentHistory(60)).filter((entry) =>
+        validTrackIds.has(entry.trackId)
+      );
 
       setTracks(hydratedTracks);
       setPlaylists(hydratedPlaylists);
@@ -236,7 +247,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [hydrateCoverUrl, refreshStorageInfo, seedDemoData, showToast]);
+  }, [hydrateCoverUrl, refreshStorageInfo, showToast]);
 
   useEffect(() => {
     void loadLibrary();
@@ -280,7 +291,6 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         playCount: 0,
         isLiked: false,
         coverArtBlobId,
-        // Never persist ephemeral object URLs inside IndexedDB
         coverArtUrl: undefined,
         accentColor,
         lyrics: input.lyrics?.trim() || undefined,
@@ -407,6 +417,42 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       showToast(`Deleted "${target.title}".`);
     },
     [playlists, refreshStorageInfo, revokeCoverUrl, showToast, tracks]
+  );
+
+  const downloadTrack = useCallback(
+    async (track: Track) => {
+      const result = await downloadTrackFromIndexedDB(track);
+      if (result.ok) {
+        showToast(`Downloading "${result.fileName}"`, 'success');
+      } else {
+        showToast(result.error || 'Could not download audio file.', 'error');
+      }
+    },
+    [showToast]
+  );
+
+  const downloadTracks = useCallback(
+    async (trackList: Track[], label?: string) => {
+      if (trackList.length === 0) return;
+      showToast(
+        `Starting download of ${trackList.length} ${
+          trackList.length === 1 ? 'song' : 'songs'
+        }${label ? ` from "${label}"` : ''}...`
+      );
+      const { succeeded, failed } = await downloadMultipleTracks(trackList);
+      if (failed === 0) {
+        showToast(
+          `Downloaded ${succeeded} ${succeeded === 1 ? 'song' : 'songs'}.`,
+          'success'
+        );
+      } else {
+        showToast(
+          `Downloaded ${succeeded}, ${failed} failed.`,
+          succeeded > 0 ? 'default' : 'error'
+        );
+      }
+    },
+    [showToast]
   );
 
   const toggleLike = useCallback(
@@ -671,10 +717,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           id,
           name: String(rawPl.name).slice(0, 120),
           description: typeof rawPl.description === 'string' ? rawPl.description.slice(0, 400) : '',
-          coverArtUrl:
-            typeof rawPl.coverArtUrl === 'string' && rawPl.coverArtUrl.startsWith('/')
-              ? rawPl.coverArtUrl
-              : undefined,
+          coverArtUrl: undefined,
           accentColor: typeof rawPl.accentColor === 'string' ? rawPl.accentColor : '#283630',
           trackIds: validIds,
           createdAt: typeof rawPl.createdAt === 'number' ? rawPl.createdAt : Date.now(),
@@ -705,22 +748,18 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       }
 
       await loadLibrary();
-      showToast(`Imported ${importedPlaylists} playlist${importedPlaylists === 1 ? '' : 's'}.`, 'success');
+      showToast(
+        `Imported ${importedPlaylists} playlist${importedPlaylists === 1 ? '' : 's'}.`,
+        'success'
+      );
     },
     [loadLibrary, showToast, tracks]
   );
-
-  const restoreDemoLibrary = useCallback(async () => {
-    await seedDemoData();
-    await loadLibrary();
-    showToast('Demo tracks and playlists restored.', 'success');
-  }, [loadLibrary, seedDemoData, showToast]);
 
   const clearAllData = useCallback(async () => {
     coverObjectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
     coverObjectUrlsRef.current.clear();
     await clearAllDatabaseData();
-    await setMetaValue(DEMO_SEEDED_KEY, true);
     setTracks([]);
     setPlaylists([]);
     setHistory([]);
@@ -742,6 +781,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       addUploadedTrack,
       updateTrackDetails,
       deleteTrack,
+      downloadTrack,
+      downloadTracks,
       toggleLike,
       recordTrackPlay,
       createPlaylist,
@@ -751,7 +792,6 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       removeTrackFromPlaylist,
       reorderPlaylistTracks,
       importMetadataJson,
-      restoreDemoLibrary,
       clearAllData,
       refreshStorageInfo,
     }),
@@ -768,6 +808,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       addUploadedTrack,
       updateTrackDetails,
       deleteTrack,
+      downloadTrack,
+      downloadTracks,
       toggleLike,
       recordTrackPlay,
       createPlaylist,
@@ -777,7 +819,6 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       removeTrackFromPlaylist,
       reorderPlaylistTracks,
       importMetadataJson,
-      restoreDemoLibrary,
       clearAllData,
       refreshStorageInfo,
     ]

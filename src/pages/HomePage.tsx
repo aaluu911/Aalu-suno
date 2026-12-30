@@ -1,5 +1,5 @@
-import { Disc3, Heart, Pause, Play, Upload } from 'lucide-react';
-import { useMemo } from 'react';
+import { Heart, Pause, Play, Upload } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { CoverArt } from '../components/CoverArt';
 import { MediaCard } from '../components/MediaCard';
 import { useLibrary } from '../context/LibraryContext';
@@ -9,7 +9,7 @@ import { getGreeting } from '../utils/format';
 
 interface HomePageProps {
   onNavigate: (route: RouteView) => void;
-  onOpenUploadModal: () => void;
+  onOpenUploadModal: (droppedFiles?: File[]) => void;
 }
 
 interface QuickTile {
@@ -21,9 +21,13 @@ interface QuickTile {
   route: RouteView;
 }
 
+const EMPTY_COLLAGE_URL =
+  '/assets/aistudio/4_hours_of_work_well_worth_it__Made_this_from_my_own_liked_songs_-Picsart-AiImageEnhancer_af49b1f3.jpeg';
+
 export function HomePage({ onNavigate, onOpenUploadModal }: HomePageProps) {
-  const { tracks, playlists, history, restoreDemoLibrary } = useLibrary();
+  const { tracks, playlists, history } = useLibrary();
   const { currentTrackId, isPlaying, playTrack, togglePlayPause } = usePlayer();
+  const [isDragging, setIsDragging] = useState(false);
 
   const greeting = useMemo(() => getGreeting(), []);
 
@@ -138,34 +142,106 @@ export function HomePage({ onNavigate, onOpenUploadModal }: HomePageProps) {
     }
   };
 
+  // Welcoming empty state with direct drag-and-drop and attached collage art
   if (tracks.length === 0) {
     return (
-      <div className="px-4 md:px-6 py-16 flex flex-col items-center justify-center text-center max-w-lg mx-auto">
-        <div className="w-16 h-16 rounded-full bg-[#1f1f1f] text-[#1DB954] flex items-center justify-center mb-5">
-          <Upload size={28} />
-        </div>
-        <h1 className="text-3xl font-bold text-white tracking-tight">
-          {greeting}
-        </h1>
-        <p className="text-sm text-[#B3B3B3] mt-3 leading-relaxed">
-          Your local music library is empty. Upload MP3, WAV, OGG, M4A, or FLAC files to start listening immediately—everything stays stored privately on this device.
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-3 mt-7">
-          <button
-            type="button"
-            onClick={onOpenUploadModal}
-            className="px-6 py-3 rounded-full bg-[#1DB954] hover:bg-[#1ed760] text-black text-sm font-bold transition-colors cursor-pointer"
-          >
-            Upload Your First Song
-          </button>
-          <button
-            type="button"
-            onClick={() => void restoreDemoLibrary()}
-            className="px-6 py-3 rounded-full bg-[#242424] hover:bg-[#2f2f2f] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
-          >
-            <Disc3 size={15} className="text-[#1DB954]" />
-            <span>Load Demo Tracks</span>
-          </button>
+      <div
+        className="px-4 md:px-6 pt-3 pb-12 sw-panel-enter"
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          const files = Array.from(e.dataTransfer.files || []);
+          if (files.length > 0) {
+            onOpenUploadModal(files);
+          }
+        }}
+      >
+        <div
+          className="relative rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] items-stretch min-h-[420px]"
+          style={{
+            background: 'var(--sw-elevated)',
+            border: isDragging
+              ? '2px dashed var(--sw-accent)'
+              : '1px solid var(--sw-border)',
+          }}
+        >
+          {/* Left column: Welcome copy + Dropzone CTA */}
+          <div className="p-8 md:p-12 flex flex-col justify-center space-y-6">
+            <div className="space-y-2.5">
+              <p
+                className="text-xs font-semibold tracking-wide"
+                style={{ color: 'var(--sw-accent)' }}
+              >
+                {greeting}
+              </p>
+              <h1
+                className="text-3xl md:text-4xl font-extrabold tracking-tight leading-tight"
+                style={{ color: 'var(--sw-text)', textWrap: 'balance' }}
+              >
+                Your personal music vault starts here
+              </h1>
+              <p
+                className="text-sm md:text-[15px] leading-relaxed max-w-md"
+                style={{ color: 'var(--sw-text-secondary)' }}
+              >
+                Upload your own MP3, WAV, OGG, M4A, or FLAC files. Everything plays locally, stays saved in your browser, and can be downloaded back anytime.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => onOpenUploadModal()}
+                style={{
+                  background: 'var(--sw-accent)',
+                  color: 'var(--sw-accent-contrast)',
+                }}
+                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-sm font-bold hover:scale-[1.03] active:scale-[0.98] transition-transform cursor-pointer"
+              >
+                <Upload size={17} strokeWidth={2.5} />
+                <span>Upload Your First Song</span>
+              </button>
+            </div>
+
+            <div
+              className="rounded-xl border border-dashed px-4 py-3 text-xs flex items-center gap-2.5 max-w-md"
+              style={{
+                borderColor: isDragging
+                  ? 'var(--sw-accent)'
+                  : 'var(--sw-border-strong)',
+                background: isDragging
+                  ? 'var(--sw-accent-soft)'
+                  : 'var(--sw-surface-subtle)',
+                color: 'var(--sw-text-secondary)',
+              }}
+            >
+              <Upload size={15} style={{ color: 'var(--sw-accent)' }} className="shrink-0" />
+              <span>
+                {isDragging
+                  ? 'Drop your audio files to open the metadata editor'
+                  : 'Tip: Drag and drop audio files directly onto this screen'}
+              </span>
+            </div>
+          </div>
+
+          {/* Right column: Attached liked-songs collage visual */}
+          <div className="relative min-h-[240px] lg:min-h-full overflow-hidden">
+            <img
+              src={EMPTY_COLLAGE_URL}
+              alt="Collage wall of liked music tracks"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-center lg:absolute lg:inset-0"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-black/70 via-black/20 to-transparent"
+            />
+          </div>
         </div>
       </div>
     );
@@ -175,7 +251,10 @@ export function HomePage({ onNavigate, onOpenUploadModal }: HomePageProps) {
     <div className="px-4 md:px-6 pt-2 pb-12 space-y-9 sw-panel-enter">
       {/* Greeting + Quick Access 6-tile grid */}
       <section className="space-y-4">
-        <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
+        <h1
+          className="text-2xl md:text-3xl font-bold tracking-tight"
+          style={{ color: 'var(--sw-text)' }}
+        >
           {greeting}
         </h1>
 
@@ -198,7 +277,11 @@ export function HomePage({ onNavigate, onOpenUploadModal }: HomePageProps) {
                     onNavigate(tile.route);
                   }
                 }}
-                className="group flex items-center gap-4 h-16 md:h-[72px] rounded-md bg-white/[0.07] hover:bg-white/[0.15] overflow-hidden pr-3 transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1DB954]"
+                style={{
+                  background: 'var(--sw-surface-subtle)',
+                  border: '1px solid var(--sw-border)',
+                }}
+                className="group flex items-center gap-4 h-16 md:h-[72px] rounded-md overflow-hidden pr-3 hover:bg-[var(--sw-surface-subtle-hover)] transition-colors duration-200 cursor-pointer"
               >
                 {tile.isLikedTile ? (
                   <div className="w-16 md:w-[72px] h-full bg-gradient-to-br from-[#450af5] to-[#c4efd9] flex items-center justify-center text-white shrink-0">
@@ -215,9 +298,10 @@ export function HomePage({ onNavigate, onOpenUploadModal }: HomePageProps) {
                 )}
 
                 <span
-                  className={`text-sm font-bold truncate flex-1 ${
-                    isActiveHere ? 'text-[#1DB954]' : 'text-white'
-                  }`}
+                  className="text-sm font-bold truncate flex-1"
+                  style={{
+                    color: isActiveHere ? 'var(--sw-accent)' : 'var(--sw-text)',
+                  }}
                 >
                   {tile.title}
                 </span>
@@ -229,7 +313,11 @@ export function HomePage({ onNavigate, onOpenUploadModal }: HomePageProps) {
                     e.stopPropagation();
                     handlePlayCollection(tile.trackIds);
                   }}
-                  className={`w-10 h-10 rounded-full bg-[#1DB954] hover:bg-[#1ed760] hover:scale-105 text-black flex items-center justify-center shadow-lg transition-all duration-200 cursor-pointer shrink-0 ${
+                  style={{
+                    background: 'var(--sw-accent)',
+                    color: 'var(--sw-accent-contrast)',
+                  }}
+                  className={`w-10 h-10 rounded-full hover:scale-105 flex items-center justify-center shadow-lg transition-all duration-200 cursor-pointer shrink-0 ${
                     isPlayingHere
                       ? 'opacity-100'
                       : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
@@ -250,13 +338,17 @@ export function HomePage({ onNavigate, onOpenUploadModal }: HomePageProps) {
       {/* Recently Uploaded */}
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-4">
-          <h2 className="text-xl font-bold text-white tracking-tight">
+          <h2
+            className="text-xl font-bold tracking-tight"
+            style={{ color: 'var(--sw-text)' }}
+          >
             Recently Uploaded
           </h2>
           <button
             type="button"
             onClick={() => onNavigate({ page: 'recent' })}
-            className="text-xs font-bold text-[#B3B3B3] hover:text-white hover:underline cursor-pointer whitespace-nowrap"
+            style={{ color: 'var(--sw-text-secondary)' }}
+            className="text-xs font-bold hover:underline cursor-pointer whitespace-nowrap"
           >
             Show all
           </button>
@@ -281,7 +373,10 @@ export function HomePage({ onNavigate, onOpenUploadModal }: HomePageProps) {
       {/* Recently Played */}
       {recentlyPlayed.length > 0 && (
         <section className="space-y-4">
-          <h2 className="text-xl font-bold text-white tracking-tight">
+          <h2
+            className="text-xl font-bold tracking-tight"
+            style={{ color: 'var(--sw-text)' }}
+          >
             Recently Played
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
@@ -304,7 +399,10 @@ export function HomePage({ onNavigate, onOpenUploadModal }: HomePageProps) {
       {/* Most Played */}
       {mostPlayed.length > 0 && (
         <section className="space-y-4">
-          <h2 className="text-xl font-bold text-white tracking-tight">
+          <h2
+            className="text-xl font-bold tracking-tight"
+            style={{ color: 'var(--sw-text)' }}
+          >
             Most Played
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
@@ -327,7 +425,10 @@ export function HomePage({ onNavigate, onOpenUploadModal }: HomePageProps) {
       {/* Made For You (auto-grouped by genre) */}
       {madeForYou.length > 0 && (
         <section className="space-y-4">
-          <h2 className="text-xl font-bold text-white tracking-tight">
+          <h2
+            className="text-xl font-bold tracking-tight"
+            style={{ color: 'var(--sw-text)' }}
+          >
             Made For You
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">

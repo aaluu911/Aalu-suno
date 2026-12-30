@@ -14,21 +14,30 @@ export function ToastContainer() {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className="sw-panel-enter pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-[#242424] text-white text-sm font-medium shadow-2xl border border-white/10"
+          style={{ color: 'var(--sw-text)' }}
+          className="sw-menu sw-panel-enter pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-lg text-sm font-medium shadow-2xl"
         >
           {toast.variant === 'success' ? (
-            <CheckCircle2 size={16} className="text-[#1DB954] shrink-0" />
+            <CheckCircle2
+              size={16}
+              style={{ color: 'var(--sw-accent)' }}
+              className="shrink-0"
+            />
           ) : toast.variant === 'error' ? (
             <XCircle size={16} className="text-red-400 shrink-0" />
           ) : (
-            <Info size={16} className="text-[#B3B3B3] shrink-0" />
+            <Info
+              size={16}
+              style={{ color: 'var(--sw-text-secondary)' }}
+              className="shrink-0"
+            />
           )}
           <span className="truncate">{toast.text}</span>
           <button
             type="button"
             onClick={() => dismissToast(toast.id)}
             aria-label="Dismiss notification"
-            className="ml-1 text-[#B3B3B3] hover:text-white transition-colors shrink-0"
+            className="ml-1 opacity-75 hover:opacity-100 transition-opacity shrink-0 cursor-pointer"
           >
             <X size={14} />
           </button>

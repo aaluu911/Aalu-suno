@@ -1,13 +1,13 @@
 import {
+  AlertCircle,
   CheckCircle2,
   ImagePlus,
   Music,
   Trash2,
   Upload,
   X,
-  AlertCircle,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLibrary } from '../context/LibraryContext';
 import {
   cleanFileNameToTitle,
@@ -40,9 +40,16 @@ interface DraftUploadItem {
 interface UploadWorkspaceProps {
   onComplete?: () => void;
   compact?: boolean;
+  initialFiles?: File[] | null;
+  onInitialFilesHandled?: () => void;
 }
 
-export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspaceProps) {
+export function UploadWorkspace({
+  onComplete,
+  compact = false,
+  initialFiles,
+  onInitialFilesHandled,
+}: UploadWorkspaceProps) {
   const { addUploadedTrack, showToast } = useLibrary();
   const [drafts, setDrafts] = useState<DraftUploadItem[]>([]);
   const [isDragging, setIsDragging] = useState(false);
@@ -60,7 +67,7 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
     };
   }, []);
 
-  const handleFilesSelected = async (fileList: FileList | File[]) => {
+  const handleFilesSelected = useCallback(async (fileList: FileList | File[]) => {
     setValidationError(null);
     const files = Array.from(fileList);
     if (files.length === 0) return;
@@ -111,7 +118,14 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
 
     setDrafts((prev) => [...prev, ...nextDrafts]);
     setIsProcessingFiles(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (initialFiles && initialFiles.length > 0) {
+      void handleFilesSelected(initialFiles);
+      onInitialFilesHandled?.();
+    }
+  }, [handleFilesSelected, initialFiles, onInitialFilesHandled]);
 
   const updateDraft = <K extends keyof DraftUploadItem>(
     draftId: string,
@@ -230,21 +244,35 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
             fileInputRef.current?.click();
           }
         }}
+        style={{
+          background: isDragging ? 'var(--sw-accent-soft)' : 'var(--sw-elevated)',
+          borderColor: isDragging ? 'var(--sw-accent)' : 'var(--sw-border-strong)',
+        }}
         className={`rounded-xl border-2 border-dashed transition-colors cursor-pointer flex flex-col items-center justify-center text-center ${
           compact ? 'px-6 py-8' : 'px-8 py-14'
-        } ${
-          isDragging
-            ? 'border-[#1DB954] bg-[#1DB954]/10'
-            : 'border-white/15 bg-[#181818] hover:border-white/30 hover:bg-[#1f1f1f]'
         }`}
       >
-        <div className="w-12 h-12 rounded-full bg-[#242424] text-[#1DB954] flex items-center justify-center mb-3">
+        <div
+          className="w-12 h-12 rounded-full flex items-center justify-center mb-3"
+          style={{
+            background: 'var(--sw-accent-soft)',
+            color: 'var(--sw-accent)',
+          }}
+        >
           <Upload size={22} />
         </div>
-        <p className="text-base font-semibold text-white">
-          {isProcessingFiles ? 'Reading audio metadata...' : 'Drop audio files here or click to browse'}
+        <p
+          className="text-base font-semibold"
+          style={{ color: 'var(--sw-text)' }}
+        >
+          {isProcessingFiles
+            ? 'Reading audio metadata...'
+            : 'Drop audio files here or click to browse'}
         </p>
-        <p className="text-xs text-[#B3B3B3] mt-1.5">
+        <p
+          className="text-xs mt-1.5"
+          style={{ color: 'var(--sw-text-secondary)' }}
+        >
           MP3, WAV, OGG, M4A, FLAC · Stored privately on this device in IndexedDB
         </p>
         <input
@@ -264,13 +292,13 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
 
       {/* Validation error */}
       {validationError && (
-        <div className="flex items-start gap-2.5 px-4 py-3 rounded-lg bg-red-500/15 border border-red-500/30 text-sm text-red-200">
-          <AlertCircle size={17} className="shrink-0 mt-0.5 text-red-400" />
+        <div className="flex items-start gap-2.5 px-4 py-3 rounded-lg bg-red-500/15 border border-red-500/30 text-sm text-red-400">
+          <AlertCircle size={17} className="shrink-0 mt-0.5" />
           <p className="flex-1 text-xs leading-relaxed">{validationError}</p>
           <button
             type="button"
             onClick={() => setValidationError(null)}
-            className="text-red-300 hover:text-white cursor-pointer"
+            className="hover:opacity-75 cursor-pointer"
           >
             <X size={15} />
           </button>
@@ -280,14 +308,20 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
       {/* Save progress bar */}
       {isSavingAll && (
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-[#B3B3B3] tabular-nums">
+          <div
+            className="flex items-center justify-between text-xs tabular-nums"
+            style={{ color: 'var(--sw-text-secondary)' }}
+          >
             <span>Saving tracks to IndexedDB...</span>
             <span>{saveProgress}%</span>
           </div>
-          <div className="h-1.5 w-full rounded-full bg-[#282828] overflow-hidden">
+          <div
+            className="h-1.5 w-full rounded-full overflow-hidden"
+            style={{ background: 'var(--sw-track-rail)' }}
+          >
             <div
-              style={{ width: `${saveProgress}%` }}
-              className="h-full bg-[#1DB954] transition-all duration-200"
+              style={{ width: `${saveProgress}%`, background: 'var(--sw-accent)' }}
+              className="h-full transition-all duration-200"
             />
           </div>
         </div>
@@ -297,7 +331,10 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
       {drafts.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-white">
+            <p
+              className="text-sm font-semibold"
+              style={{ color: 'var(--sw-text)' }}
+            >
               Selected tracks ({drafts.length})
             </p>
             <button
@@ -308,7 +345,8 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
                 });
                 setDrafts([]);
               }}
-              className="text-xs text-[#B3B3B3] hover:text-white cursor-pointer"
+              style={{ color: 'var(--sw-text-secondary)' }}
+              className="text-xs hover:underline cursor-pointer"
             >
               Clear list
             </button>
@@ -318,12 +356,16 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
             {drafts.map((item) => (
               <div
                 key={item.draftId}
-                className="rounded-lg bg-[#181818] p-4 border border-white/[0.06] space-y-4"
+                className="sw-elevated rounded-lg p-4 space-y-4"
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <label
-                      className="relative w-14 h-14 rounded-md overflow-hidden bg-[#242424] flex items-center justify-center cursor-pointer group shrink-0 border border-white/10"
+                      className="relative w-14 h-14 rounded-md overflow-hidden flex items-center justify-center cursor-pointer group shrink-0"
+                      style={{
+                        background: 'var(--sw-input-bg)',
+                        border: '1px solid var(--sw-border)',
+                      }}
                       title="Choose cover image"
                     >
                       {item.coverPreviewUrl ? (
@@ -335,7 +377,7 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
                       ) : (
                         <ImagePlus
                           size={18}
-                          className="text-[#B3B3B3] group-hover:text-white transition-colors"
+                          style={{ color: 'var(--sw-text-secondary)' }}
                         />
                       )}
                       <input
@@ -348,15 +390,24 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
                       />
                     </label>
                     <div className="min-w-0">
-                      <p className="text-xs text-[#B3B3B3] truncate flex items-center gap-1.5">
+                      <p
+                        className="text-xs truncate flex items-center gap-1.5"
+                        style={{ color: 'var(--sw-text-secondary)' }}
+                      >
                         <Music size={12} className="shrink-0" />
                         <span className="truncate">{item.file.name}</span>
                       </p>
-                      <p className="text-xs text-[#727272] mt-0.5 tabular-nums">
+                      <p
+                        className="text-xs mt-0.5 tabular-nums"
+                        style={{ color: 'var(--sw-text-muted)' }}
+                      >
                         {formatDuration(item.duration)} · {formatBytes(item.file.size)}
                       </p>
                       {item.status === 'saved' && (
-                        <p className="text-xs text-[#1DB954] mt-1 inline-flex items-center gap-1">
+                        <p
+                          className="text-xs mt-1 inline-flex items-center gap-1"
+                          style={{ color: 'var(--sw-accent)' }}
+                        >
                           <CheckCircle2 size={12} /> Saved to library
                         </p>
                       )}
@@ -370,7 +421,8 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
                     type="button"
                     aria-label="Remove file"
                     onClick={() => removeDraft(item.draftId)}
-                    className="p-2 text-[#B3B3B3] hover:text-red-400 transition-colors cursor-pointer shrink-0"
+                    style={{ color: 'var(--sw-text-secondary)' }}
+                    className="p-2 hover:text-red-400 transition-colors cursor-pointer shrink-0"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -379,60 +431,79 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
                 {item.status !== 'saved' && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                     <div className="lg:col-span-2">
-                      <label className="block text-[11px] font-medium text-[#B3B3B3] mb-1">
+                      <label
+                        className="block text-[11px] font-medium mb-1"
+                        style={{ color: 'var(--sw-text-secondary)' }}
+                      >
                         Title
                       </label>
                       <input
                         type="text"
                         value={item.title}
                         onChange={(e) => updateDraft(item.draftId, 'title', e.target.value)}
-                        className="w-full h-9 px-3 rounded-md bg-[#242424] text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#1DB954]"
+                        className="sw-input w-full h-9 px-3 rounded-md text-sm"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-medium text-[#B3B3B3] mb-1">
+                      <label
+                        className="block text-[11px] font-medium mb-1"
+                        style={{ color: 'var(--sw-text-secondary)' }}
+                      >
                         Artist
                       </label>
                       <input
                         type="text"
                         value={item.artist}
                         onChange={(e) => updateDraft(item.draftId, 'artist', e.target.value)}
-                        className="w-full h-9 px-3 rounded-md bg-[#242424] text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#1DB954]"
+                        className="sw-input w-full h-9 px-3 rounded-md text-sm"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-medium text-[#B3B3B3] mb-1">
+                      <label
+                        className="block text-[11px] font-medium mb-1"
+                        style={{ color: 'var(--sw-text-secondary)' }}
+                      >
                         Album
                       </label>
                       <input
                         type="text"
                         value={item.album}
                         onChange={(e) => updateDraft(item.draftId, 'album', e.target.value)}
-                        className="w-full h-9 px-3 rounded-md bg-[#242424] text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#1DB954]"
+                        className="sw-input w-full h-9 px-3 rounded-md text-sm"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-[11px] font-medium text-[#B3B3B3] mb-1">
+                        <label
+                          className="block text-[11px] font-medium mb-1"
+                          style={{ color: 'var(--sw-text-secondary)' }}
+                        >
                           Genre
                         </label>
                         <select
                           value={item.genre}
                           onChange={(e) => updateDraft(item.draftId, 'genre', e.target.value)}
-                          className="w-full h-9 px-2 rounded-md bg-[#242424] text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#1DB954]"
+                          className="sw-input w-full h-9 px-2 rounded-md text-sm"
                         >
                           {COMMON_GENRES.map((g) => (
-                            <option key={g} value={g} className="bg-[#242424]">
+                            <option
+                              key={g}
+                              value={g}
+                              style={{ background: 'var(--sw-modal-bg)', color: 'var(--sw-text)' }}
+                            >
                               {g}
                             </option>
                           ))}
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-medium text-[#B3B3B3] mb-1">
+                        <label
+                          className="block text-[11px] font-medium mb-1"
+                          style={{ color: 'var(--sw-text-secondary)' }}
+                        >
                           Year
                         </label>
                         <input
@@ -441,13 +512,16 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
                           max={2100}
                           value={item.year}
                           onChange={(e) => updateDraft(item.draftId, 'year', e.target.value)}
-                          className="w-full h-9 px-2.5 rounded-md bg-[#242424] text-sm text-white tabular-nums focus:outline-none focus:ring-1 focus:ring-[#1DB954]"
+                          className="sw-input w-full h-9 px-2.5 rounded-md text-sm tabular-nums"
                         />
                       </div>
                     </div>
 
                     <div className="sm:col-span-2 lg:col-span-5">
-                      <label className="block text-[11px] font-medium text-[#B3B3B3] mb-1">
+                      <label
+                        className="block text-[11px] font-medium mb-1"
+                        style={{ color: 'var(--sw-text-secondary)' }}
+                      >
                         Custom lyrics (optional)
                       </label>
                       <textarea
@@ -455,7 +529,7 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
                         value={item.lyrics}
                         onChange={(e) => updateDraft(item.draftId, 'lyrics', e.target.value)}
                         placeholder="Paste lyrics or timestamps..."
-                        className="w-full px-3 py-2 rounded-md bg-[#242424] text-xs text-white placeholder-[#727272] focus:outline-none focus:ring-1 focus:ring-[#1DB954] resize-none"
+                        className="sw-input w-full px-3 py-2 rounded-md text-xs resize-none"
                       />
                     </div>
                   </div>
@@ -470,7 +544,11 @@ export function UploadWorkspace({ onComplete, compact = false }: UploadWorkspace
                 type="button"
                 disabled={isSavingAll}
                 onClick={() => void saveAllDrafts()}
-                className="px-6 py-2.5 rounded-full bg-[#1DB954] hover:bg-[#1ed760] text-black text-sm font-bold disabled:opacity-50 transition-colors cursor-pointer"
+                style={{
+                  background: 'var(--sw-accent)',
+                  color: 'var(--sw-accent-contrast)',
+                }}
+                className="px-6 py-2.5 rounded-full text-sm font-bold disabled:opacity-50 hover:scale-[1.02] transition-transform cursor-pointer"
               >
                 {isSavingAll
                   ? 'Saving...'

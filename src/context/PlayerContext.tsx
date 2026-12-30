@@ -6,10 +6,18 @@ import {
   useMemo,
   useRef,
   useState,
+  type MutableRefObject,
   type ReactNode,
 } from 'react';
 import { getAudioBlob, loadPreferences, savePreferences } from '../db/database';
-import type { PlaybackPreferences, RepeatMode, RightPanelTab, Track } from '../types/music';
+import { useAudioAnalyser, type AnalyserFrameData } from '../hooks/useAudioAnalyser';
+import type {
+  BoomIntensity,
+  PlaybackPreferences,
+  RepeatMode,
+  RightPanelTab,
+  Track,
+} from '../types/music';
 import { useLibrary } from './LibraryContext';
 
 interface PlayerContextValue {
@@ -27,6 +35,14 @@ interface PlayerContextValue {
   rightPanelTab: RightPanelTab;
   sidebarWidth: number;
   sidebarCollapsed: boolean;
+  beatSyncEnabled: boolean;
+  boomIntensity: BoomIntensity;
+  prefersReducedMotion: boolean;
+  effectsActive: boolean;
+  bassLevel: number;
+  isBoomHit: boolean;
+  boomOverlayOpen: boolean;
+  analyserDataRef: MutableRefObject<AnalyserFrameData>;
   playTrack: (trackId: string, contextQueueIds?: string[]) => Promise<void>;
   togglePlayPause: () => Promise<void>;
   playNext: () => Promise<void>;
@@ -46,6 +62,13 @@ interface PlayerContextValue {
   toggleRightPanelTab: (tab: RightPanelTab) => void;
   setSidebarWidth: (width: number) => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
+  setBeatSyncEnabled: (enabled: boolean) => void;
+  toggleBeatSync: () => void;
+  setBoomIntensity: (intensity: BoomIntensity) => void;
+  openBoomOverlay: () => void;
+  closeBoomOverlay: () => void;
+  toggleBoomOverlay: () => void;
+  triggerBoom: () => void;
   handleTrackDeleted: (trackId: string) => void;
   resetPlayer: () => void;
 }
@@ -80,12 +103,34 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [rightPanelTab, setRightPanelTab] = useState<RightPanelTab>(initialPrefs.rightPanelTab);
   const [sidebarWidth, setSidebarWidthState] = useState(initialPrefs.sidebarWidth);
   const [sidebarCollapsed, setSidebarCollapsedState] = useState(initialPrefs.sidebarCollapsed);
+  const [beatSyncEnabled, setBeatSyncEnabledState] = useState<boolean>(
+    initialPrefs.beatSyncEnabled ?? true
+  );
+  const [boomIntensity, setBoomIntensityState] = useState<BoomIntensity>(
+    initialPrefs.boomIntensity ?? 'subtle'
+  );
+  const [boomOverlayOpen, setBoomOverlayOpen] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentBlobUrlRef = useRef<string | null>(null);
   const loadedTrackIdRef = useRef<string | null>(null);
   const previousVolumeRef = useRef<number>(initialPrefs.volume > 0 ? initialPrefs.volume : 0.78);
   const hasCountedPlayRef = useRef<string | null>(null);
+
+  const {
+    analyserDataRef,
+    prefersReducedMotion,
+    effectsActive,
+    bassLevel,
+    isBoomHit,
+    resumeContext,
+    triggerBoomPulse,
+  } = useAudioAnalyser({
+    audioRef,
+    isPlaying,
+    beatSyncEnabled,
+    boomIntensity,
+  });
 
   // Latest state refs for event listeners
   const queueIdsRef = useRef(queueIds);
@@ -115,13 +160,34 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [currentTrackId, getTrackById]
   );
 
-  // Restore last track metadata when library finishes loading
+  // Restore last track metadata when library finishes loading, or cleanly clear when empty
   useEffect(() => {
-    if (tracks.length === 0) return;
+    if (tracks.length === 0) {
+      if (currentTrackId !== null || loadedTrackIdRef.current !== null || queueIds.length > 0) {
+        if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current.removeAttribute('src');
+        }
+        if (currentBlobUrlRef.current) {
+          URL.revokeObjectURL(currentBlobUrlRef.current);
+          currentBlobUrlRef.current = null;
+        }
+        loadedTrackIdRef.current = null;
+        setCurrentTrackId(null);
+        setQueueIds([]);
+        setOriginalQueueIds([]);
+        setIsPlaying(false);
+        setCurrentTime(0);
+        setDuration(0);
+        setBoomOverlayOpen(false);
+      }
+      return;
+    }
+
     if (currentTrackId && !tracks.some((t) => t.id === currentTrackId)) {
       setCurrentTrackId(tracks[0].id);
       setDuration(tracks[0].duration);
-    } else if (!currentTrackId && tracks.length > 0) {
+    } else if (!currentTrackId) {
       setCurrentTrackId(tracks[0].id);
       setDuration(tracks[0].duration);
       if (queueIds.length === 0) {
@@ -129,7 +195,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setQueueIds(ids);
         setOriginalQueueIds(ids);
       }
-    } else if (currentTrackId) {
+    } else {
       const match = tracks.find((t) => t.id === currentTrackId);
       if (match && duration === 0) {
         setDuration(match.duration);
@@ -150,6 +216,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       rightPanelTab,
       sidebarWidth,
       sidebarCollapsed,
+      beatSyncEnabled,
+      boomIntensity,
     });
   }, [
     volume,
@@ -162,6 +230,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     rightPanelTab,
     sidebarWidth,
     sidebarCollapsed,
+    beatSyncEnabled,
+    boomIntensity,
   ]);
 
   const revokeCurrentBlobUrl = useCallback(() => {
@@ -239,6 +309,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
       const audio = ensureAudioElement();
       audio.volume = isMuted ? 0 : volume;
+      await resumeContext();
+
       try {
         await audio.play();
         setIsPlaying(true);
@@ -251,7 +323,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setIsPlaying(false);
       }
     },
-    [ensureAudioElement, isMuted, loadAudioSource, recordTrackPlay, volume]
+    [ensureAudioElement, isMuted, loadAudioSource, recordTrackPlay, resumeContext, volume]
   );
 
   const playNext = useCallback(async () => {
@@ -276,7 +348,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const playPrevious = useCallback(async () => {
     const audio = ensureAudioElement();
-    // Restart track if elapsed > 3 seconds
     if (audio.currentTime > 3) {
       audio.currentTime = 0;
       setCurrentTime(0);
@@ -320,6 +391,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!loaded) return;
 
     audio.volume = isMuted ? 0 : volume;
+    await resumeContext();
     try {
       await audio.play();
       setIsPlaying(true);
@@ -330,7 +402,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     } catch {
       setIsPlaying(false);
     }
-  }, [ensureAudioElement, isMuted, loadAudioSource, playTrack, recordTrackPlay, volume]);
+  }, [ensureAudioElement, isMuted, loadAudioSource, playTrack, recordTrackPlay, resumeContext, volume]);
 
   const seekTo = useCallback(
     (seconds: number) => {
@@ -345,22 +417,19 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [duration, ensureAudioElement]
   );
 
-  const setVolume = useCallback(
-    (nextVol: number) => {
-      const clamped = Math.max(0, Math.min(1, nextVol));
-      setVolumeState(clamped);
-      if (clamped > 0) {
-        previousVolumeRef.current = clamped;
-        setIsMuted(false);
-      } else {
-        setIsMuted(true);
-      }
-      if (audioRef.current) {
-        audioRef.current.volume = clamped;
-      }
-    },
-    []
-  );
+  const setVolume = useCallback((nextVol: number) => {
+    const clamped = Math.max(0, Math.min(1, nextVol));
+    setVolumeState(clamped);
+    if (clamped > 0) {
+      previousVolumeRef.current = clamped;
+      setIsMuted(false);
+    } else {
+      setIsMuted(true);
+    }
+    if (audioRef.current) {
+      audioRef.current.volume = clamped;
+    }
+  }, []);
 
   const toggleMute = useCallback(() => {
     const audio = ensureAudioElement();
@@ -383,7 +452,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const next = !prev;
       const currentId = currentTrackIdRef.current;
       if (next) {
-        const base = queueIdsRef.current.length > 0 ? queueIdsRef.current : tracksRef.current.map((t) => t.id);
+        const base =
+          queueIdsRef.current.length > 0
+            ? queueIdsRef.current
+            : tracksRef.current.map((t) => t.id);
         setQueueIds(shuffleArray(base, currentId ?? undefined));
       } else if (originalQueueIds.length > 0) {
         setQueueIds(originalQueueIds);
@@ -474,6 +546,38 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setSidebarCollapsedState(collapsed);
   }, []);
 
+  const setBeatSyncEnabled = useCallback((enabled: boolean) => {
+    setBeatSyncEnabledState(enabled);
+  }, []);
+
+  const toggleBeatSync = useCallback(() => {
+    setBeatSyncEnabledState((prev) => !prev);
+  }, []);
+
+  const setBoomIntensity = useCallback((intensity: BoomIntensity) => {
+    setBoomIntensityState(intensity);
+  }, []);
+
+  const openBoomOverlay = useCallback(() => {
+    if (currentTrackIdRef.current) {
+      setBoomOverlayOpen(true);
+    }
+  }, []);
+
+  const closeBoomOverlay = useCallback(() => {
+    setBoomOverlayOpen(false);
+  }, []);
+
+  const toggleBoomOverlay = useCallback(() => {
+    if (!currentTrackIdRef.current) return;
+    setBoomOverlayOpen((prev) => !prev);
+  }, []);
+
+  const triggerBoom = useCallback(() => {
+    ensureAudioElement();
+    triggerBoomPulse();
+  }, [ensureAudioElement, triggerBoomPulse]);
+
   const handleTrackDeleted = useCallback(
     (trackId: string) => {
       setQueueIds((prev) => prev.filter((id) => id !== trackId));
@@ -488,6 +592,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setIsPlaying(false);
         setCurrentTime(0);
         setDuration(0);
+        setBoomOverlayOpen(false);
       }
     },
     [ensureAudioElement, revokeCurrentBlobUrl]
@@ -506,6 +611,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
+    setBoomOverlayOpen(false);
   }, [revokeCurrentBlobUrl]);
 
   // Wire single HTMLAudioElement events once
@@ -564,7 +670,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     };
   }, [revokeCurrentBlobUrl]);
 
-  // Media Session API integration for hardware keys & lock screen controls
+  // Media Session API integration
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
 
@@ -583,7 +689,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           : [],
       });
     } catch {
-      // Ignore MediaMetadata construction issues in unsupported sandboxes
+      // Ignore MediaMetadata issues
     }
 
     const handlers: Array<[MediaSessionAction, MediaSessionActionHandler | null]> = [
@@ -651,6 +757,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         case 'KeyS':
           toggleShuffle();
           break;
+        case 'Escape':
+          setBoomOverlayOpen(false);
+          break;
         default:
           break;
       }
@@ -676,6 +785,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       rightPanelTab,
       sidebarWidth,
       sidebarCollapsed,
+      beatSyncEnabled,
+      boomIntensity,
+      prefersReducedMotion,
+      effectsActive,
+      bassLevel,
+      isBoomHit,
+      boomOverlayOpen,
+      analyserDataRef,
       playTrack,
       togglePlayPause,
       playNext,
@@ -695,6 +812,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       toggleRightPanelTab,
       setSidebarWidth,
       setSidebarCollapsed,
+      setBeatSyncEnabled,
+      toggleBeatSync,
+      setBoomIntensity,
+      openBoomOverlay,
+      closeBoomOverlay,
+      toggleBoomOverlay,
+      triggerBoom,
       handleTrackDeleted,
       resetPlayer,
     }),
@@ -713,6 +837,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       rightPanelTab,
       sidebarWidth,
       sidebarCollapsed,
+      beatSyncEnabled,
+      boomIntensity,
+      prefersReducedMotion,
+      effectsActive,
+      bassLevel,
+      isBoomHit,
+      boomOverlayOpen,
+      analyserDataRef,
       playTrack,
       togglePlayPause,
       playNext,
@@ -730,6 +862,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       toggleRightPanelTab,
       setSidebarWidth,
       setSidebarCollapsed,
+      setBeatSyncEnabled,
+      toggleBeatSync,
+      setBoomIntensity,
+      openBoomOverlay,
+      closeBoomOverlay,
+      toggleBoomOverlay,
+      triggerBoom,
       handleTrackDeleted,
       resetPlayer,
     ]

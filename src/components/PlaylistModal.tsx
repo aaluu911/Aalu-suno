@@ -82,23 +82,28 @@ export function PlaylistModal({
       role="dialog"
       aria-modal="true"
       aria-label={editingPlaylist ? 'Edit playlist' : 'Create playlist'}
-      className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      style={{ background: 'var(--sw-overlay)' }}
+      className="fixed inset-0 z-[95] flex items-center justify-center p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <form
         onSubmit={(e) => void handleSubmit(e)}
         onClick={(e) => e.stopPropagation()}
-        className="sw-panel-enter w-full max-w-lg rounded-xl bg-[#242424] border border-white/10 shadow-2xl p-6 space-y-5"
+        className="sw-modal sw-panel-enter w-full max-w-lg rounded-xl shadow-2xl p-6 space-y-5"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-white">
+          <h2
+            className="text-xl font-bold"
+            style={{ color: 'var(--sw-text)' }}
+          >
             {editingPlaylist ? 'Edit details' : 'Create playlist'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[#B3B3B3] hover:text-white hover:bg-white/10 cursor-pointer"
+            style={{ color: 'var(--sw-text-secondary)' }}
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[var(--sw-surface-subtle)] cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -106,7 +111,14 @@ export function PlaylistModal({
 
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex flex-col items-center gap-2 shrink-0">
-            <label className="relative w-36 h-36 rounded-lg overflow-hidden bg-[#181818] border border-white/10 flex flex-col items-center justify-center gap-1.5 text-[#B3B3B3] hover:text-white cursor-pointer group">
+            <label
+              className="relative w-36 h-36 rounded-lg overflow-hidden flex flex-col items-center justify-center gap-1.5 cursor-pointer"
+              style={{
+                background: 'var(--sw-elevated)',
+                border: '1px solid var(--sw-border)',
+                color: 'var(--sw-text-secondary)',
+              }}
+            >
               {previewUrl ? (
                 <img
                   src={previewUrl}
@@ -134,7 +146,8 @@ export function PlaylistModal({
                   setPreviewUrl(null);
                   setRemoveCover(true);
                 }}
-                className="text-xs text-[#B3B3B3] hover:text-red-400 inline-flex items-center gap-1 cursor-pointer"
+                style={{ color: 'var(--sw-text-secondary)' }}
+                className="text-xs hover:text-red-400 inline-flex items-center gap-1 cursor-pointer"
               >
                 <Trash2 size={12} /> Remove image
               </button>
@@ -143,7 +156,10 @@ export function PlaylistModal({
 
           <div className="flex-1 space-y-3">
             <div>
-              <label className="block text-xs font-medium text-[#B3B3B3] mb-1">
+              <label
+                className="block text-xs font-medium mb-1"
+                style={{ color: 'var(--sw-text-secondary)' }}
+              >
                 Name
               </label>
               <input
@@ -152,12 +168,15 @@ export function PlaylistModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="My Playlist"
-                className="w-full h-10 px-3 rounded-md bg-[#333333] text-sm text-white placeholder-[#727272] focus:outline-none focus:ring-2 focus:ring-[#1DB954]"
+                className="sw-input w-full h-10 px-3 rounded-md text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#B3B3B3] mb-1">
+              <label
+                className="block text-xs font-medium mb-1"
+                style={{ color: 'var(--sw-text-secondary)' }}
+              >
                 Description
               </label>
               <textarea
@@ -165,7 +184,7 @@ export function PlaylistModal({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Add an optional description"
-                className="w-full px-3 py-2 rounded-md bg-[#333333] text-sm text-white placeholder-[#727272] focus:outline-none focus:ring-2 focus:ring-[#1DB954] resize-none"
+                className="sw-input w-full px-3 py-2 rounded-md text-sm resize-none"
               />
             </div>
           </div>
@@ -177,14 +196,19 @@ export function PlaylistModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 rounded-full text-sm font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
+            style={{ color: 'var(--sw-text)' }}
+            className="px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-[var(--sw-surface-subtle)] transition-colors cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="px-6 py-2.5 rounded-full bg-white text-black text-sm font-bold hover:scale-[1.03] active:scale-[0.98] disabled:opacity-50 transition-transform cursor-pointer"
+            style={{
+              background: 'var(--sw-cta-bg)',
+              color: 'var(--sw-cta-text)',
+            }}
+            className="px-6 py-2.5 rounded-full text-sm font-bold hover:scale-[1.03] active:scale-[0.98] disabled:opacity-50 transition-transform cursor-pointer"
           >
             {saving ? 'Saving...' : 'Save'}
           </button>

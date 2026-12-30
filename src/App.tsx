@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AaluuLabsIntro } from './components/AaluuLabsIntro';
+import { BoomOverlay } from './components/BoomOverlay';
 import { BottomPlayer } from './components/BottomPlayer';
 import { EditTrackModal } from './components/EditTrackModal';
 import { PlaylistModal } from './components/PlaylistModal';
 import { RightPanel } from './components/RightPanel';
 import { MobileBottomNav, Sidebar } from './components/Sidebar';
+import { ThemeSwitcherModal } from './components/ThemeSwitcherModal';
 import { ToastContainer } from './components/ToastContainer';
 import { TopBar } from './components/TopBar';
 import { UploadModal } from './components/UploadModal';
 import { LibraryProvider, useLibrary } from './context/LibraryContext';
 import { PlayerProvider, usePlayer } from './context/PlayerContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { HomePage } from './pages/HomePage';
 import { PlaylistPage } from './pages/PlaylistPage';
 import { SearchPage } from './pages/SearchPage';
@@ -16,7 +20,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { UploadPage } from './pages/UploadPage';
 import type { Playlist, RouteView, Track } from './types/music';
 
-function AppShell() {
+function AppShell({ showIntro }: { showIntro: boolean }) {
   const { isLoading, createPlaylist, updatePlaylistDetails } = useLibrary();
   const { sidebarWidth, sidebarCollapsed, setSidebarWidth } = usePlayer();
 
@@ -25,6 +29,7 @@ function AppShell() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [droppedFiles, setDroppedFiles] = useState<File[] | null>(null);
   const [playlistModalOpen, setPlaylistModalOpen] = useState(false);
   const [editingPlaylist, setEditingPlaylist] = useState<Playlist | null>(null);
   const [editingTrack, setEditingTrack] = useState<Track | null>(null);
@@ -72,7 +77,13 @@ function AppShell() {
     }
   }, [navHistory.length, navIndex]);
 
-  // Smooth desktop sidebar resize handle
+  const openUploadModal = useCallback((files?: File[]) => {
+    if (files && files.length > 0) {
+      setDroppedFiles(files);
+    }
+    setUploadModalOpen(true);
+  }, []);
+
   useEffect(() => {
     const onMouseMove = (e: MouseEvent) => {
       if (!resizingRef.current) return;
@@ -120,14 +131,14 @@ function AppShell() {
   );
 
   return (
-    <div className="h-screen w-screen bg-black text-white flex flex-col overflow-hidden">
+    <div className="sw-canvas h-screen w-screen flex flex-col overflow-hidden">
       {/* Main 3-column desktop shell */}
       <div className="flex-1 min-h-0 flex gap-0 md:gap-2 p-0 md:p-2 pb-0 overflow-hidden">
         <Sidebar
           route={route}
           onNavigate={navigate}
           onCreatePlaylist={openCreatePlaylistModal}
-          onOpenUploadModal={() => setUploadModalOpen(true)}
+          onOpenUploadModal={() => openUploadModal()}
         />
 
         {/* Desktop sidebar resize handle */}
@@ -141,14 +152,14 @@ function AppShell() {
               document.body.style.cursor = 'col-resize';
             }}
             style={{ left: sidebarWidth + 8 }}
-            className="hidden md:block w-1.5 -mx-2 z-20 cursor-col-resize hover:bg-white/15 active:bg-[#1DB954]/60 transition-colors rounded-full"
+            className="hidden md:block w-1.5 -mx-2 z-20 cursor-col-resize hover:bg-[var(--sw-surface-subtle-hover)] transition-colors rounded-full"
           />
         )}
 
         {/* Main Content Panel */}
         <main
           ref={mainScrollRef}
-          className="flex-1 min-w-0 bg-[#121212] md:rounded-lg overflow-y-auto sw-scroll relative"
+          className="sw-surface flex-1 min-w-0 md:rounded-lg overflow-y-auto sw-scroll relative flex flex-col"
         >
           <TopBar
             route={route}
@@ -157,7 +168,7 @@ function AppShell() {
             onGoBack={goBack}
             onGoForward={goForward}
             onNavigate={navigate}
-            onOpenUploadModal={() => setUploadModalOpen(true)}
+            onOpenUploadModal={() => openUploadModal()}
             searchQuery={searchQuery}
             onSearchQueryChange={(val) => {
               setSearchQuery(val);
@@ -167,58 +178,81 @@ function AppShell() {
             }}
           />
 
-          {isLoading ? (
-            <div className="px-6 py-8 space-y-6 animate-pulse">
-              <div className="h-8 w-52 rounded-md bg-white/[0.08]" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="h-[72px] rounded-md bg-white/[0.06]" />
-                ))}
+          <div className="flex-1">
+            {isLoading ? (
+              <div className="px-6 py-8 space-y-6 animate-pulse">
+                <div
+                  className="h-8 w-52 rounded-md"
+                  style={{ background: 'var(--sw-surface-subtle)' }}
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="h-[72px] rounded-md"
+                      style={{ background: 'var(--sw-surface-subtle)' }}
+                    />
+                  ))}
+                </div>
               </div>
-              <div className="h-6 w-40 rounded-md bg-white/[0.08] mt-8" />
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="aspect-[4/5] rounded-lg bg-white/[0.06]" />
-                ))}
+            ) : (
+              <>
+                {route.page === 'home' && (
+                  <HomePage
+                    onNavigate={navigate}
+                    onOpenUploadModal={openUploadModal}
+                  />
+                )}
+
+                {route.page === 'search' && (
+                  <SearchPage
+                    query={searchQuery}
+                    onQueryChange={setSearchQuery}
+                    onNavigate={navigate}
+                    onEditTrack={setEditingTrack}
+                    onOpenUploadModal={() => openUploadModal()}
+                  />
+                )}
+
+                {route.page === 'upload' && <UploadPage onNavigate={navigate} />}
+
+                {route.page === 'settings' && <SettingsPage />}
+
+                {(route.page === 'liked' ||
+                  route.page === 'recent' ||
+                  route.page === 'playlist' ||
+                  route.page === 'album' ||
+                  route.page === 'artist') && (
+                  <PlaylistPage
+                    route={route}
+                    onNavigate={navigate}
+                    onEditTrack={setEditingTrack}
+                    onEditPlaylist={openEditPlaylistModal}
+                    onOpenUploadModal={() => openUploadModal()}
+                    onRequestCreatePlaylist={openCreatePlaylistModal}
+                  />
+                )}
+              </>
+            )}
+          </div>
+
+          {!showIntro && (
+            <footer
+              aria-label="App credit"
+              className="mt-auto px-4 pt-6 pb-24 md:pb-10 flex justify-center shrink-0 select-none"
+            >
+              <div className="sw-credit-pill inline-flex items-baseline gap-1.5 rounded-full px-4 py-1.5 backdrop-blur-sm">
+                <span className="sw-font-space-mono text-[11px] tracking-[0.15em] opacity-60 lowercase">
+                  created by
+                </span>
+                <span className="sw-font-syne sw-credit-author text-[13px] font-bold tracking-[0.03em] hover:text-[var(--accent-primary)] hover:drop-shadow-[0_0_8px_var(--accent-primary)] transition-all duration-300">
+                  Aadesh
+                </span>
+                <span className="sw-font-space-mono text-[11px] tracking-[0.15em] opacity-60 lowercase">
+                  • © 2027
+                </span>
               </div>
-            </div>
-          ) : (
-            <>
-              {route.page === 'home' && (
-                <HomePage
-                  onNavigate={navigate}
-                  onOpenUploadModal={() => setUploadModalOpen(true)}
-                />
-              )}
-
-              {route.page === 'search' && (
-                <SearchPage
-                  query={searchQuery}
-                  onQueryChange={setSearchQuery}
-                  onNavigate={navigate}
-                  onEditTrack={setEditingTrack}
-                />
-              )}
-
-              {route.page === 'upload' && <UploadPage onNavigate={navigate} />}
-
-              {route.page === 'settings' && <SettingsPage />}
-
-              {(route.page === 'liked' ||
-                route.page === 'recent' ||
-                route.page === 'playlist' ||
-                route.page === 'album' ||
-                route.page === 'artist') && (
-                <PlaylistPage
-                  route={route}
-                  onNavigate={navigate}
-                  onEditTrack={setEditingTrack}
-                  onEditPlaylist={openEditPlaylistModal}
-                  onOpenUploadModal={() => setUploadModalOpen(true)}
-                  onRequestCreatePlaylist={openCreatePlaylistModal}
-                />
-              )}
-            </>
+            </footer>
           )}
         </main>
 
@@ -235,7 +269,12 @@ function AppShell() {
       {/* Modals & Toasts */}
       <UploadModal
         isOpen={uploadModalOpen}
-        onClose={() => setUploadModalOpen(false)}
+        onClose={() => {
+          setUploadModalOpen(false);
+          setDroppedFiles(null);
+        }}
+        initialFiles={droppedFiles}
+        onInitialFilesHandled={() => setDroppedFiles(null)}
       />
 
       <PlaylistModal
@@ -253,17 +292,30 @@ function AppShell() {
         onClose={() => setEditingTrack(null)}
       />
 
+      <BoomOverlay />
+
+      <ThemeSwitcherModal />
+
       <ToastContainer />
     </div>
   );
 }
 
 export default function App() {
+  const [showIntro, setShowIntro] = useState(true);
+
+  const handleIntroComplete = useCallback(() => {
+    setShowIntro(false);
+  }, []);
+
   return (
-    <LibraryProvider>
-      <PlayerProvider>
-        <AppShell />
-      </PlayerProvider>
-    </LibraryProvider>
+    <ThemeProvider>
+      <LibraryProvider>
+        <PlayerProvider>
+          <AppShell showIntro={showIntro} />
+          {showIntro && <AaluuLabsIntro onComplete={handleIntroComplete} />}
+        </PlayerProvider>
+      </LibraryProvider>
+    </ThemeProvider>
   );
 }

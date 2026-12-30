@@ -6,7 +6,6 @@ interface CoverArtProps {
   src?: string;
   alt: string;
   className?: string;
-  fallbackGradient?: string;
   iconSize?: number;
   rounded?: 'sm' | 'md' | 'lg' | 'full' | 'none';
 }
@@ -23,7 +22,6 @@ export function CoverArt({
   src,
   alt,
   className = '',
-  fallbackGradient = 'from-[#2a2a2a] to-[#181818]',
   iconSize = 24,
   rounded = 'md',
 }: CoverArtProps) {
@@ -33,10 +31,18 @@ export function CoverArt({
 
   return (
     <div
-      className={`relative overflow-hidden bg-gradient-to-br ${fallbackGradient} shrink-0 ${ROUNDED_MAP[rounded]} ${className}`}
+      style={{
+        background: showFallback
+          ? 'linear-gradient(135deg, var(--sw-hover) 0%, var(--sw-elevated) 100%)'
+          : undefined,
+      }}
+      className={`relative overflow-hidden shrink-0 ${ROUNDED_MAP[rounded]} ${className}`}
     >
       {showFallback ? (
-        <div className="absolute inset-0 flex items-center justify-center text-[#727272]">
+        <div
+          className="absolute inset-0 flex items-center justify-center"
+          style={{ color: 'var(--sw-text-muted)' }}
+        >
           <Music2 size={iconSize} strokeWidth={1.6} />
         </div>
       ) : (

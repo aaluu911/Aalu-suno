@@ -36,6 +36,8 @@ export const DEFAULT_PREFERENCES: PlaybackPreferences = {
   rightPanelTab: 'nowPlaying',
   sidebarWidth: 280,
   sidebarCollapsed: false,
+  beatSyncEnabled: true,
+  boomIntensity: 'subtle',
 };
 
 let dbPromise: Promise<IDBDatabase> | null = null;

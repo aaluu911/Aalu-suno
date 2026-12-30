@@ -10,6 +10,8 @@ export type SortField = 'index' | 'title' | 'album' | 'dateAdded' | 'duration';
 
 export type SortDirection = 'asc' | 'desc';
 
+export type BoomIntensity = 'off' | 'subtle' | 'heavy';
+
 export type RouteView =
   | { page: 'home' }
   | { page: 'search'; initialQuery?: string; initialGenre?: string }
@@ -74,6 +76,8 @@ export interface PlaybackPreferences {
   rightPanelTab: RightPanelTab;
   sidebarWidth: number;
   sidebarCollapsed: boolean;
+  beatSyncEnabled: boolean;
+  boomIntensity: BoomIntensity;
 }
 
 export interface LibraryExportData {

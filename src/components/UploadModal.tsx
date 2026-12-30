@@ -5,9 +5,16 @@ import { UploadWorkspace } from './UploadWorkspace';
 interface UploadModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialFiles?: File[] | null;
+  onInitialFilesHandled?: () => void;
 }
 
-export function UploadModal({ isOpen, onClose }: UploadModalProps) {
+export function UploadModal({
+  isOpen,
+  onClose,
+  initialFiles,
+  onInitialFilesHandled,
+}: UploadModalProps) {
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -24,17 +31,29 @@ export function UploadModal({ isOpen, onClose }: UploadModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Upload songs"
-      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      style={{ background: 'var(--sw-overlay)' }}
+      className="fixed inset-0 z-[90] flex items-center justify-center p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="sw-panel-enter w-full max-w-3xl max-h-[86vh] flex flex-col rounded-xl bg-[#121212] border border-white/10 shadow-2xl overflow-hidden"
+        className="sw-modal sw-panel-enter w-full max-w-3xl max-h-[86vh] flex flex-col rounded-xl shadow-2xl overflow-hidden"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.08] shrink-0">
+        <div
+          className="flex items-center justify-between px-6 py-4 shrink-0"
+          style={{ borderBottom: '1px solid var(--sw-border)' }}
+        >
           <div>
-            <h2 className="text-lg font-bold text-white">Upload Music</h2>
-            <p className="text-xs text-[#B3B3B3] mt-0.5">
+            <h2
+              className="text-lg font-bold"
+              style={{ color: 'var(--sw-text)' }}
+            >
+              Upload Music
+            </h2>
+            <p
+              className="text-xs mt-0.5"
+              style={{ color: 'var(--sw-text-secondary)' }}
+            >
               Add MP3, WAV, OGG, M4A, or FLAC files directly to local browser storage.
             </p>
           </div>
@@ -42,14 +61,20 @@ export function UploadModal({ isOpen, onClose }: UploadModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close upload modal"
-            className="w-9 h-9 rounded-full flex items-center justify-center text-[#B3B3B3] hover:text-white hover:bg-[#282828] transition-colors cursor-pointer"
+            style={{ color: 'var(--sw-text-secondary)' }}
+            className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-[var(--sw-surface-subtle)] transition-colors cursor-pointer"
           >
             <X size={19} />
           </button>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto sw-scroll p-6">
-          <UploadWorkspace compact onComplete={onClose} />
+          <UploadWorkspace
+            compact
+            onComplete={onClose}
+            initialFiles={initialFiles}
+            onInitialFilesHandled={onInitialFilesHandled}
+          />
         </div>
       </div>
     </div>

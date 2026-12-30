@@ -1,4 +1,4 @@
-import { ImagePlus, Trash2, X } from 'lucide-react';
+import { Download, ImagePlus, Trash2, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLibrary } from '../context/LibraryContext';
 import type { Track } from '../types/music';
@@ -11,7 +11,7 @@ interface EditTrackModalProps {
 }
 
 export function EditTrackModal({ track, onClose }: EditTrackModalProps) {
-  const { updateTrackDetails } = useLibrary();
+  const { updateTrackDetails, downloadTrack } = useLibrary();
 
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
@@ -95,21 +95,28 @@ export function EditTrackModal({ track, onClose }: EditTrackModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Edit song details"
-      className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      style={{ background: 'var(--sw-overlay)' }}
+      className="fixed inset-0 z-[95] flex items-center justify-center p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <form
         onSubmit={(e) => void handleSubmit(e)}
         onClick={(e) => e.stopPropagation()}
-        className="sw-panel-enter w-full max-w-xl max-h-[88vh] overflow-y-auto sw-scroll rounded-xl bg-[#242424] border border-white/10 shadow-2xl p-6 space-y-5"
+        className="sw-modal sw-panel-enter w-full max-w-xl max-h-[88vh] overflow-y-auto sw-scroll rounded-xl shadow-2xl p-6 space-y-5"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-white">Edit song details</h2>
+          <h2
+            className="text-xl font-bold"
+            style={{ color: 'var(--sw-text)' }}
+          >
+            Edit song details
+          </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close edit modal"
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[#B3B3B3] hover:text-white hover:bg-white/10 cursor-pointer"
+            style={{ color: 'var(--sw-text-secondary)' }}
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[var(--sw-surface-subtle)] cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -117,7 +124,14 @@ export function EditTrackModal({ track, onClose }: EditTrackModalProps) {
 
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex flex-col items-center gap-2 shrink-0">
-            <label className="relative w-32 h-32 rounded-lg overflow-hidden bg-[#181818] border border-white/10 flex flex-col items-center justify-center gap-1 text-[#B3B3B3] hover:text-white cursor-pointer">
+            <label
+              className="relative w-32 h-32 rounded-lg overflow-hidden flex flex-col items-center justify-center gap-1 cursor-pointer"
+              style={{
+                background: 'var(--sw-elevated)',
+                border: '1px solid var(--sw-border)',
+                color: 'var(--sw-text-secondary)',
+              }}
+            >
               {previewUrl ? (
                 <img
                   src={previewUrl}
@@ -145,7 +159,8 @@ export function EditTrackModal({ track, onClose }: EditTrackModalProps) {
                   setPreviewUrl(null);
                   setRemoveCover(true);
                 }}
-                className="text-xs text-[#B3B3B3] hover:text-red-400 inline-flex items-center gap-1 cursor-pointer"
+                style={{ color: 'var(--sw-text-secondary)' }}
+                className="text-xs hover:text-red-400 inline-flex items-center gap-1 cursor-pointer"
               >
                 <Trash2 size={12} /> Remove
               </button>
@@ -154,52 +169,68 @@ export function EditTrackModal({ track, onClose }: EditTrackModalProps) {
 
           <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#B3B3B3] mb-1">
+              <label
+                className="block text-xs font-medium mb-1"
+                style={{ color: 'var(--sw-text-secondary)' }}
+              >
                 Title
               </label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full h-9 px-3 rounded-md bg-[#333333] text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#1DB954]"
+                className="sw-input w-full h-9 px-3 rounded-md text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#B3B3B3] mb-1">
+              <label
+                className="block text-xs font-medium mb-1"
+                style={{ color: 'var(--sw-text-secondary)' }}
+              >
                 Artist
               </label>
               <input
                 type="text"
                 value={artist}
                 onChange={(e) => setArtist(e.target.value)}
-                className="w-full h-9 px-3 rounded-md bg-[#333333] text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#1DB954]"
+                className="sw-input w-full h-9 px-3 rounded-md text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#B3B3B3] mb-1">
+              <label
+                className="block text-xs font-medium mb-1"
+                style={{ color: 'var(--sw-text-secondary)' }}
+              >
                 Album
               </label>
               <input
                 type="text"
                 value={album}
                 onChange={(e) => setAlbum(e.target.value)}
-                className="w-full h-9 px-3 rounded-md bg-[#333333] text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#1DB954]"
+                className="sw-input w-full h-9 px-3 rounded-md text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#B3B3B3] mb-1">
+              <label
+                className="block text-xs font-medium mb-1"
+                style={{ color: 'var(--sw-text-secondary)' }}
+              >
                 Genre
               </label>
               <select
                 value={genre}
                 onChange={(e) => setGenre(e.target.value)}
-                className="w-full h-9 px-2.5 rounded-md bg-[#333333] text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#1DB954]"
+                className="sw-input w-full h-9 px-2.5 rounded-md text-sm"
               >
                 {COMMON_GENRES.map((g) => (
-                  <option key={g} value={g} className="bg-[#333333]">
+                  <option
+                    key={g}
+                    value={g}
+                    style={{ background: 'var(--sw-modal-bg)', color: 'var(--sw-text)' }}
+                  >
                     {g}
                   </option>
                 ))}
@@ -207,7 +238,10 @@ export function EditTrackModal({ track, onClose }: EditTrackModalProps) {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#B3B3B3] mb-1">
+              <label
+                className="block text-xs font-medium mb-1"
+                style={{ color: 'var(--sw-text-secondary)' }}
+              >
                 Year
               </label>
               <input
@@ -216,7 +250,7 @@ export function EditTrackModal({ track, onClose }: EditTrackModalProps) {
                 max={2100}
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
-                className="w-full h-9 px-3 rounded-md bg-[#333333] text-sm text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1DB954]"
+                className="sw-input w-full h-9 px-3 rounded-md text-sm tabular-nums"
               />
             </div>
           </div>
@@ -224,7 +258,10 @@ export function EditTrackModal({ track, onClose }: EditTrackModalProps) {
 
         <div className="space-y-3">
           <div>
-            <label className="block text-xs font-medium text-[#B3B3B3] mb-1">
+            <label
+              className="block text-xs font-medium mb-1"
+              style={{ color: 'var(--sw-text-secondary)' }}
+            >
               Artist bio / track notes
             </label>
             <textarea
@@ -232,12 +269,15 @@ export function EditTrackModal({ track, onClose }: EditTrackModalProps) {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Optional notes displayed in Now Playing"
-              className="w-full px-3 py-2 rounded-md bg-[#333333] text-sm text-white placeholder-[#727272] focus:outline-none focus:ring-2 focus:ring-[#1DB954] resize-none"
+              className="sw-input w-full px-3 py-2 rounded-md text-sm resize-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#B3B3B3] mb-1">
+            <label
+              className="block text-xs font-medium mb-1"
+              style={{ color: 'var(--sw-text-secondary)' }}
+            >
               Custom lyrics
             </label>
             <textarea
@@ -245,28 +285,51 @@ export function EditTrackModal({ track, onClose }: EditTrackModalProps) {
               value={lyrics}
               onChange={(e) => setLyrics(e.target.value)}
               placeholder="Optional lyrics"
-              className="w-full px-3 py-2 rounded-md bg-[#333333] text-sm text-white placeholder-[#727272] focus:outline-none focus:ring-2 focus:ring-[#1DB954] resize-none"
+              className="sw-input w-full px-3 py-2 rounded-md text-sm resize-none"
             />
           </div>
         </div>
 
         {error && <p className="text-xs text-red-400">{error}</p>}
 
-        <div className="flex items-center justify-end gap-3 pt-1">
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 pt-3"
+          style={{ borderTop: '1px solid var(--sw-border)' }}
+        >
           <button
             type="button"
-            onClick={onClose}
-            className="px-5 py-2.5 rounded-full text-sm font-semibold text-white hover:bg-white/10 cursor-pointer"
+            onClick={() => void downloadTrack(track)}
+            style={{
+              border: '1px solid var(--sw-border-strong)',
+              color: 'var(--sw-text)',
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold hover:bg-[var(--sw-surface-subtle)] transition-colors cursor-pointer"
           >
-            Cancel
+            <Download size={14} style={{ color: 'var(--sw-accent)' }} />
+            <span>Download Track</span>
           </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-6 py-2.5 rounded-full bg-[#1DB954] hover:bg-[#1ed760] text-black text-sm font-bold disabled:opacity-50 cursor-pointer"
-          >
-            {saving ? 'Saving...' : 'Save changes'}
-          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              style={{ color: 'var(--sw-text)' }}
+              className="px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-[var(--sw-surface-subtle)] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              style={{
+                background: 'var(--sw-accent)',
+                color: 'var(--sw-accent-contrast)',
+              }}
+              className="px-6 py-2.5 rounded-full text-sm font-bold disabled:opacity-50 cursor-pointer"
+            >
+              {saving ? 'Saving...' : 'Save changes'}
+            </button>
+          </div>
         </div>
       </form>
     </div>
